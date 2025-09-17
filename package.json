@@ -1,0 +1,21 @@
+{
+  "name": "travel-spark",
+  "private": true,
+  "version": "0.1.0",
+  "workspaces": [
+    "apps/*",
+    "infra"
+  ],
+  "scripts": {
+    "dev": "concurrently -n FE,BE -c auto \"yarn workspace @travel-spark/frontend dev\" \"yarn workspace @travel-spark/backend start:dev\"",
+    "db:up": "docker compose -f infra/docker-compose.yml up -d",
+    "db:down": "docker compose -f infra/docker-compose.yml down -v",
+    "db:logs": "docker compose -f infra/docker-compose.yml logs -f db",
+    "prisma:generate": "yarn workspace @travel-spark/backend prisma generate",
+    "prisma:migrate": "yarn workspace @travel-spark/backend prisma migrate dev",
+    "seed": "yarn workspace @travel-spark/backend seed"
+  },
+  "devDependencies": {
+    "concurrently": "^9.0.0"
+  }
+}
