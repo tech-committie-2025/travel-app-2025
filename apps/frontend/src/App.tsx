@@ -5,12 +5,13 @@ import {
   AppBar, Toolbar, Typography, Container, Box, Card, CardContent, CardActions,
   TextField, Button, Chip, Stack, FormGroup, FormControlLabel, Checkbox, Paper, Divider
 } from '@mui/material'
-import Grid2 from '@mui/material/Grid2';
-import InputAdornment from '@mui/material/InputAdornment';
+import Grid2 from '@mui/material/Grid2'
+import InputAdornment from '@mui/material/InputAdornment'
 import AccessTimeIcon from '@mui/icons-material/AccessTime'
 import PaymentsIcon from '@mui/icons-material/Payments'
 import PlaceIcon from '@mui/icons-material/Place'
 import ExploreIcon from '@mui/icons-material/Explore'
+import SortIcon from '@mui/icons-material/Sort'
 
 type Result = {
   id: string
@@ -44,10 +45,12 @@ export default function App() {
     axios.get(`${base}/health`).then(res => setHealth(JSON.stringify(res.data)))
   }, [base])
 
-  const selectedCats = useMemo(
-    () => CATS.filter(c => catSel[c]),
-    [catSel]
-  )
+  const [sortKey, setSortKey] = useState<'price' | 'time'>('price')
+  const [sortOrder, setSortOrder] = useState<'asc' | 'desc'>('asc')
+
+  // プリセット（分 / 円）
+  const MINUTE_PRESETS = [60, 120, 180] as const
+  const YEN_PRESETS = [500, 1000, 5000, 10000] as const
 
   const search = async () => {
     setLoading(true)
@@ -55,9 +58,10 @@ export default function App() {
       const params: any = {}
       if (minutes !== '') params.maxMinutes = minutes
       if (yen !== '') params.maxYen = yen
-      if (selectedCats.length && selectedCats.length < CATS.length) {
-        params.categories = selectedCats.join(',')
-      }
+      const cats = CATS.filter(c => catSel[c])
+      if (cats.length && cats.length < CATS.length) params.categories = cats.join(',')
+      params.sort = sortKey
+      params.order = sortOrder
       const r = await axios.get(`${base}/suggest`, { params })
       setResults(r.data.results ?? [])
     } finally {
@@ -68,7 +72,6 @@ export default function App() {
   const formatPrice = (n: number) => `¥${n.toLocaleString()}`
 
   const mapsUrl = (place: Result) =>
-    // 駅 + 名称で検索リンク（シンプル＆馴染み優先）
     `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
       `${place.name} ${place.nearestStation.name}`
     )}`
@@ -93,8 +96,9 @@ export default function App() {
           <Typography variant="subtitle1" sx={{ mb: 1 }}>
             条件で探す
           </Typography>
-          <Grid2 container spacing={2} alignItems="center">
-            <Grid2 size={{xs: 12, sm: 6, md: 3}}>
+
+          <Grid2 container spacing={2} alignItems="flex-end">
+            <Grid2 size={{ xs: 12, sm: 6, md: 3 }}>
               <TextField
                 fullWidth
                 label="時間(分・上限)"
@@ -102,14 +106,32 @@ export default function App() {
                 type="number"
                 value={minutes}
                 onChange={e => setMinutes(e.target.value === '' ? '' : Number(e.target.value))}
-                InputProps={{ startAdornment: (
-                  <InputAdornment position="start">
-                    <AccessTimeIcon sx={{ opacity: 0.6 }} />
-                  </InputAdornment>
-                ) }}
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <AccessTimeIcon sx={{ opacity: 0.6 }} />
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+                inputProps={{ min: 0, 'aria-label': '時間(分) 上限' }}
               />
+              <Stack direction="row" spacing={1} sx={{ mt: 1, flexWrap: 'wrap' }}>
+                {MINUTE_PRESETS.map(m => (
+                  <Chip
+                    key={m}
+                    label={`${m}分`}
+                    size="small"
+                    clickable
+                    onClick={() => setMinutes(m)}
+                    variant={minutes === m ? 'filled' : 'outlined'}
+                  />
+                ))}
+              </Stack>
             </Grid2>
-            <Grid2 size={{xs: 12, sm: 6, md: 3}}>
+
+            <Grid2 size={{ xs: 12, sm: 6, md: 3 }}>
               <TextField
                 fullWidth
                 label="金額(円・上限)"
@@ -117,14 +139,32 @@ export default function App() {
                 type="number"
                 value={yen}
                 onChange={e => setYen(e.target.value === '' ? '' : Number(e.target.value))}
-                InputProps={{ startAdornment: (
-                  <InputAdornment position="start">
-                    <AccessTimeIcon sx={{ opacity: 0.6 }} />
-                  </InputAdornment>
-                ) }}
+                slotProps={{
+                  input: {
+                    startAdornment: (
+                      <InputAdornment position="start">
+                        <PaymentsIcon sx={{ opacity: 0.6 }} />
+                      </InputAdornment>
+                    ),
+                  },
+                }}
+                inputProps={{ min: 0, 'aria-label': '金額(円) 上限' }}
               />
+              <Stack direction="row" spacing={1} sx={{ mt: 1, flexWrap: 'wrap' }}>
+                {YEN_PRESETS.map(v => (
+                  <Chip
+                    key={v}
+                    label={`¥${v.toLocaleString()}`}
+                    size="small"
+                    clickable
+                    onClick={() => setYen(v)}
+                    variant={yen === v ? 'filled' : 'outlined'}
+                  />
+                ))}
+              </Stack>
             </Grid2>
-            <Grid2 size={{xs: 12, sm: 4}}>
+
+            <Grid2 size={{ xs: 12, sm: 6, md: 3 }}>
               <FormGroup row>
                 {CATS.map(c => (
                   <FormControlLabel
@@ -140,15 +180,36 @@ export default function App() {
                 ))}
               </FormGroup>
             </Grid2>
-            <Grid2 size={{xs: 12, sm: 2}} textAlign={{ xs: 'left', md: 'right' }}>
-              <Button
-                variant="contained"
-                size="large"
-                onClick={search}
-                disabled={loading}
-              >
-                {loading ? '検索中…' : '検索'}
-              </Button>
+
+            <Grid2 size={{ xs: 12, sm: 6, md: 3 }}>
+              <Stack direction="row" spacing={1} justifyContent="flex-end">
+                <TextField
+                  select
+                  label="並び替え"
+                  size="small"
+                  value={`${sortKey}/${sortOrder}`}
+                  onChange={(e) => {
+                    const [k, o] = e.target.value.split('/') as ['price' | 'time', 'asc' | 'desc']
+                    setSortKey(k)
+                    setSortOrder(o)
+                  }}
+                  SelectProps={{ native: true }}
+                  sx={{ minWidth: 140 }}
+                >
+                  <option value="price/asc">安い順</option>
+                  <option value="price/desc">高い順</option>
+                  <option value="time/asc">早い順</option>
+                  <option value="time/desc">遅い順</option>
+                </TextField>
+                <Button
+                  variant="contained"
+                  size="large"
+                  onClick={search}
+                  disabled={loading}
+                >
+                  {loading ? '検索中…' : '検索'}
+                </Button>
+              </Stack>
             </Grid2>
           </Grid2>
         </Paper>
@@ -162,7 +223,7 @@ export default function App() {
           ) : (
             <Grid2 container spacing={2}>
               {results.map(r => (
-                <Grid2 size={{xs: 12, sm: 6, md: 4}} key={r.id}>
+                <Grid2 size={{ xs: 12, sm: 6, md: 4 }} key={r.id}>
                   <Card variant="outlined" sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
                     <CardContent sx={{ flexGrow: 1 }}>
                       <Stack direction="row" spacing={1} sx={{ mb: 1 }}>

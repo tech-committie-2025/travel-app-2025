@@ -7,17 +7,41 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-model Place {
+enum PlaceCategory {
+  LANDMARK
+  MALL
+}
+
+model Station {
   id        String   @id @default(cuid())
-  name      String
-  city      String
-  country   String
+  name      String   @unique
   lat       Float
   lng       Float
-  priceYen  Int
-  hours     Float
+  city      String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  @@unique([name, city])
+  places    Place[]  @relation("PlaceStation")
+}
+
+model Place {
+  id               String         @id @default(cuid())
+  name             String
+  category         PlaceCategory
+  city             String
+  country          String
+  lat              Float
+  lng              Float
+  priceYen         Int            // 概算運賃（ダミー）
+  hours            Float          // 概算所要時間（h, ダミー）
+  estMinutes       Int            // リスト用に分でも保持（将来はAPI計算に置換）
+  nearestStationId String
+  nearestStation   Station        @relation("PlaceStation", fields: [nearestStationId], references: [id])
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+
+  @@index([category])
+  @@index([nearestStationId])
+  @@index([estMinutes])
+  @@index([priceYen])
 }
