@@ -10,6 +10,8 @@ datasource db {
 enum PlaceCategory {
   LANDMARK
   MALL
+  PARK
+  MUSEUM
 }
 
 model Station {

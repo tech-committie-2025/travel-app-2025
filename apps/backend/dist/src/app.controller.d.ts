@@ -8,7 +8,15 @@ export declare class AppController {
         ok: boolean;
         ts: string;
     };
-    categories(): ("LANDMARK" | "MALL")[];
+    categories(): ("LANDMARK" | "MALL" | "PARK" | "MUSEUM")[];
+    stations(q?: string, limit?: string): Promise<{
+        id: string;
+        name: string;
+        city: string | null;
+        lat: number;
+        lng: number;
+    }[]>;
+    nearestStation(lat?: string, lng?: string): Promise<any>;
     suggest(maxMinutes?: string, maxYen?: string, categories?: string, limit?: string, offset?: string, sort?: SortKey, order?: SortOrder): Promise<{
         count: number;
         results: {

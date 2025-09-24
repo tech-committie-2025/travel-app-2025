@@ -56,6 +56,22 @@ async function main() {
             priceYen: 1000, hours: 0.6, estMinutes: 36,
             nearestStationId: yokohama.id,
         },
+        {
+            name: '山下公園',
+            category: client_1.PlaceCategory.PARK,
+            city: '横浜', country: '日本',
+            lat: 35.443, lng: 139.649,
+            priceYen: 1000, hours: 0.7, estMinutes: 42,
+            nearestStationId: yokohama.id,
+        },
+        {
+            name: '横浜美術館',
+            category: client_1.PlaceCategory.MUSEUM,
+            city: '横浜', country: '日本',
+            lat: 35.456, lng: 139.631,
+            priceYen: 1200, hours: 0.8, estMinutes: 48,
+            nearestStationId: minato.id,
+        },
     ];
     for (const p of places) {
         await prisma.place.upsert({

@@ -1,6 +1,7 @@
 import { Controller, Get, Query } from '@nestjs/common';
 import { PrismaService } from './prisma.service';
 import { PlaceCategory } from '@prisma/client';
+import { haversineKm } from './utils/geo';
 
 type SortKey = 'price' | 'time';
 type SortOrder = 'asc' | 'desc';
@@ -19,6 +20,30 @@ export class AppController {
     return Object.values(PlaceCategory); // ["LANDMARK","MALL"]
   }
 
+  @Get('stations')
+  async stations(@Query('q') q?: string, @Query('limit') limit?: string) {
+    const take = Math.min(parseInt(limit ?? '20'), 50);
+    const where = q
+      ? { name: { contains: q, mode: 'insensitive' as const } }
+      : {};
+    const list = await this.prisma.station.findMany({
+      where, take, orderBy: { name: 'asc' },
+    });
+    return list.map(s => ({ id: s.id, name: s.name, city: s.city, lat: s.lat, lng: s.lng }));
+  }
+
+  @Get('stations/nearest')
+  async nearestStation(@Query('lat') lat?: string, @Query('lng') lng?: string) {
+    if (!lat || !lng) return { error: 'lat,lng required' };
+    const stations = await this.prisma.station.findMany({ take: 200 }); // 小規模MVP
+    let best: any = null;
+    for (const s of stations) {
+      const d = haversineKm(parseFloat(lat), parseFloat(lng), s.lat, s.lng);
+      if (!best || d < best.distKm) best = { id: s.id, name: s.name, city: s.city, distKm: d };
+    }
+    return best;
+  }
+  
   // 例: /suggest?maxMinutes=60&maxYen=1000&categories=LANDMARK,MALL
   @Get('suggest')
   async suggest(
