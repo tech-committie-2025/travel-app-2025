@@ -1,0 +1,40 @@
+import { Card, CardContent, CardActions, Typography, Chip, Divider, Stack, Button } from '@mui/material'
+import PlaceIcon from '@mui/icons-material/Place'
+import AccessTimeIcon from '@mui/icons-material/AccessTime'
+import PaymentsIcon from '@mui/icons-material/Payments'
+import { Result, CAT_LABEL } from '../features/search/types'
+import { formatPrice } from '../lib/format'
+
+export default function ResultCard({ r }: { r: Result }) {
+  const mapsUrl = (place: Result) =>
+    `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      `${place.name} ${place.nearestStation.name}`
+    )}`
+
+  return (
+    <Card variant="outlined" sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
+      <CardContent sx={{ flexGrow: 1 }}>
+        <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
+          <Chip label={CAT_LABEL[r.category]} size="small" color="primary" variant="outlined" />
+          <Chip icon={<PlaceIcon />} label={r.nearestStation.name} size="small" variant="outlined" />
+        </Stack>
+        <Typography variant="h6" sx={{ mb: 0.5 }}>
+          {r.name}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          {r.city} / 所要 {r.estMinutes} 分 ・ 概算 {formatPrice(r.priceYen)}
+        </Typography>
+        <Divider sx={{ my: 1.5 }} />
+        <Stack direction="row" spacing={1}>
+          <Chip icon={<AccessTimeIcon />} label={`${r.estMinutes}分`} size="small" />
+          <Chip icon={<PaymentsIcon />} label={formatPrice(r.priceYen)} size="small" />
+        </Stack>
+      </CardContent>
+      <CardActions sx={{ p: 2, pt: 0 }}>
+        <Button href={mapsUrl(r)} target="_blank" rel="noopener noreferrer" variant="text">
+          Googleマップで開く
+        </Button>
+      </CardActions>
+    </Card>
+  )
+}

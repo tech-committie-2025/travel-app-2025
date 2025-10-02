@@ -1,4 +1,6 @@
 import { PrismaService } from './prisma.service';
+type SortKey = 'price' | 'time';
+type SortOrder = 'asc' | 'desc';
 export declare class AppController {
     private prisma;
     constructor(prisma: PrismaService);
@@ -6,19 +8,30 @@ export declare class AppController {
         ok: boolean;
         ts: string;
     };
-    suggest(maxHours?: string, maxYen?: string): Promise<{
+    categories(): ("LANDMARK" | "MALL" | "PARK" | "MUSEUM")[];
+    stations(q?: string, limit?: string): Promise<{
+        id: string;
+        name: string;
+        city: string | null;
+        lat: number;
+        lng: number;
+    }[]>;
+    nearestStation(lat?: string, lng?: string): Promise<any>;
+    suggest(maxMinutes?: string, maxYen?: string, categories?: string, limit?: string, offset?: string, sort?: SortKey, order?: SortOrder): Promise<{
         count: number;
         results: {
             id: string;
             name: string;
+            category: import("@prisma/client").$Enums.PlaceCategory;
             city: string;
-            country: string;
-            lat: number;
-            lng: number;
+            estMinutes: number;
             priceYen: number;
-            hours: number;
-            createdAt: Date;
-            updatedAt: Date;
+            nearestStation: {
+                id: string;
+                name: string;
+                city: string | null;
+            };
         }[];
     }>;
 }
+export {};
