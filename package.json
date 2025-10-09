@@ -13,7 +13,7 @@
     "db:logs": "docker compose -f infra/docker-compose.yml logs -f db",
     "prisma:generate": "yarn workspace @travel-spark/backend prisma generate",
     "prisma:migrate": "yarn workspace @travel-spark/backend prisma migrate dev",
-    "seed": "yarn workspace @travel-spark/backend seed"
+    "seed": "yarn workspace @travel-spark/backend exec tsx prisma/seed.ts"
   },
   "devDependencies": {
     "concurrently": "^9.0.0"

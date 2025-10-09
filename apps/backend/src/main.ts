@@ -1,5 +1,6 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
+import { ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 async function bootstrap() {
@@ -10,6 +11,13 @@ async function bootstrap() {
     origin: config.get<string>('CORS_ORIGIN') ?? 'http://localhost:5173',
     credentials: true,
   });
+
+  app.useGlobalPipes(
+  new ValidationPipe({
+    transform: true,
+    whitelist: true,
+  }),
+)
 
   const port = Number(config.get<string>('PORT') ?? 3001);
   await app.listen(port);

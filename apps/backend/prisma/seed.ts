@@ -1,92 +1,152 @@
-import { PrismaClient, PlaceCategory } from '@prisma/client';
-const prisma = new PrismaClient();
-
-async function upsertStation(name: string, lat: number, lng: number, city?: string) {
-  return prisma.station.upsert({
-    where: { name },
-    update: { lat, lng, city },
-    create: { name, lat, lng, city },
-  });
-}
+import { PrismaClient } from '@prisma/client'
+const prisma = new PrismaClient()
 
 async function main() {
-  // 駅
-  const kamakura = await upsertStation('鎌倉駅', 35.319, 139.550, '鎌倉');
-  const enoshima = await upsertStation('片瀬江ノ島駅', 35.300, 139.484, '藤沢');
-  const takao    = await upsertStation('高尾山口駅', 35.633, 139.270, '八王子');
-  const minato   = await upsertStation('みなとみらい駅', 35.455, 139.631, '横浜');
-  const yokohama = await upsertStation('横浜駅', 35.466, 139.622, '横浜');
+  console.log('[seed] started')
+  const tokyoStation = await prisma.station.upsert({
+    where: { id: "tokyo" },
+    update: {},
+    create: { id: "tokyo", name: "東京駅", city: "千代田区", lat: 35.681236, lng: 139.767125 },
+  })
 
-  const places = [
-    // LANDMARK
-    {
-      name: '鶴岡八幡宮',
-      category: PlaceCategory.LANDMARK,
-      city: '鎌倉', country: '日本',
-      lat: 35.326, lng: 139.556,
-      priceYen: 2000, hours: 1.0, estMinutes: 60,
-      nearestStationId: kamakura.id,
-    },
-    {
-      name: '江の島シーキャンドル',
-      category: PlaceCategory.LANDMARK,
-      city: '藤沢', country: '日本',
-      lat: 35.299, lng: 139.480,
-      priceYen: 1800, hours: 1.2, estMinutes: 72,
-      nearestStationId: enoshima.id,
-    },
-    {
-      name: '高尾山（山頂）',
-      category: PlaceCategory.LANDMARK,
-      city: '八王子', country: '日本',
-      lat: 35.625, lng: 139.243,
-      priceYen: 1500, hours: 1.0, estMinutes: 60,
-      nearestStationId: takao.id,
-    },
-    // MALL
-    {
-      name: 'MARK IS みなとみらい',
-      category: PlaceCategory.MALL,
-      city: '横浜', country: '日本',
-      lat: 35.457, lng: 139.634,
-      priceYen: 1200, hours: 0.8, estMinutes: 48,
-      nearestStationId: minato.id,
-    },
-    {
-      name: '横浜ポルタ',
-      category: PlaceCategory.MALL,
-      city: '横浜', country: '日本',
-      lat: 35.466, lng: 139.624,
-      priceYen: 1000, hours: 0.6, estMinutes: 36,
-      nearestStationId: yokohama.id,
-    },
-    // 例: PARK
-    {
-      name: '山下公園',
-      category: PlaceCategory.PARK,
-      city: '横浜', country: '日本',
-      lat: 35.443, lng: 139.649,
-      priceYen: 1000, hours: 0.7, estMinutes: 42,
-      nearestStationId: yokohama.id,
-    },
-    // 例: MUSEUM
-    {
-      name: '横浜美術館',
-      category: PlaceCategory.MUSEUM,
-      city: '横浜', country: '日本',
-      lat: 35.456, lng: 139.631,
-      priceYen: 1200, hours: 0.8, estMinutes: 48,
-      nearestStationId: minato.id,
-    },
-  ];
+  const shibuyaStation = await prisma.station.upsert({
+    where: { id: "shibuya" },
+    update: {},
+    create: { id: "shibuya", name: "渋谷駅", city: "渋谷区", lat: 35.658034, lng: 139.701636 },
+  })
 
-  for (const p of places) {
-    await prisma.place.upsert({
-      where: { id: p.name },
-      update: p,
-      create: p,
-    });
-  }
+  const uenoStation = await prisma.station.upsert({
+    where: { id: "ueno" },
+    update: {},
+    create: { id: "ueno", name: "上野駅", city: "台東区", lat: 35.713768, lng: 139.777254 },
+  })
+
+  const yokohamaStation = await prisma.station.upsert({
+    where: { id: "yokohama" },
+    update: {},
+    create: { id: "yokohama", name: "横浜駅", city: "横浜市西区", lat: 35.465833, lng: 139.622778 },
+  })
+
+  // 観光地 (LANDMARK)
+  await prisma.place.createMany({
+    data: [
+      {
+        name: "東京タワー",
+        city: "港区",
+        lat: 35.6586,
+        lng: 139.7454,
+        estMinutes: 20,
+        priceYen: 500,
+        categoryInternal: "LANDMARK",
+        categoryRaw: "tourism=attraction",
+        nearestStationId: tokyoStation.id,
+      },
+      {
+        name: "スカイツリー",
+        city: "墨田区",
+        lat: 35.7101,
+        lng: 139.8107,
+        estMinutes: 35,
+        priceYen: 800,
+        categoryInternal: "LANDMARK",
+        categoryRaw: "tourism=attraction",
+        nearestStationId: uenoStation.id,
+      },
+    ],
+  })
+
+  // 商業施設 (MALL)
+  await prisma.place.createMany({
+    data: [
+      {
+        name: "ららぽーと横浜",
+        city: "横浜市都筑区",
+        lat: 35.5304,
+        lng: 139.5672,
+        estMinutes: 45,
+        priceYen: 700,
+        categoryInternal: "MALL",
+        categoryRaw: "shop=mall",
+        nearestStationId: yokohamaStation.id,
+      },
+      {
+        name: "渋谷ヒカリエ",
+        city: "渋谷区",
+        lat: 35.6595,
+        lng: 139.7038,
+        estMinutes: 15,
+        priceYen: 300,
+        categoryInternal: "MALL",
+        categoryRaw: "shop=department_store",
+        nearestStationId: shibuyaStation.id,
+      },
+    ],
+  })
+
+  // 公園 (PARK)
+  await prisma.place.createMany({
+    data: [
+      {
+        name: "代々木公園",
+        city: "渋谷区",
+        lat: 35.6717,
+        lng: 139.6949,
+        estMinutes: 30,
+        priceYen: 400,
+        categoryInternal: "PARK",
+        categoryRaw: "leisure=park",
+        nearestStationId: shibuyaStation.id,
+      },
+      {
+        name: "山下公園",
+        city: "横浜市中区",
+        lat: 35.4433,
+        lng: 139.6500,
+        estMinutes: 50,
+        priceYen: 900,
+        categoryInternal: "PARK",
+        categoryRaw: "leisure=park",
+        nearestStationId: yokohamaStation.id,
+      },
+    ],
+  })
+
+  // 博物館 (MUSEUM)
+  await prisma.place.createMany({
+    data: [
+      {
+        name: "国立科学博物館",
+        city: "台東区",
+        lat: 35.7160,
+        lng: 139.7760,
+        estMinutes: 25,
+        priceYen: 600,
+        categoryInternal: "MUSEUM",
+        categoryRaw: "tourism=museum",
+        nearestStationId: uenoStation.id,
+      },
+      {
+        name: "横浜美術館",
+        city: "横浜市西区",
+        lat: 35.4540,
+        lng: 139.6381,
+        estMinutes: 40,
+        priceYen: 700,
+        categoryInternal: "MUSEUM",
+        categoryRaw: "tourism=museum",
+        nearestStationId: yokohamaStation.id,
+      },
+    ],
+  })
+  console.log('[seed] finished')
 }
 
-main().finally(() => prisma.$disconnect());
+main()
+  .then(async () => {
+    await prisma.$disconnect()
+  })
+  .catch(async (e) => {
+    console.error(e)
+    await prisma.$disconnect()
+    process.exit(1)
+  })

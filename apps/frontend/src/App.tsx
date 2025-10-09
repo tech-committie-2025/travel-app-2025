@@ -1,5 +1,5 @@
 import { Container } from '@mui/material'
-import { Header, SearchPanel, Results } from './components'
+import { Header, SearchPanel, Results, MapPanel } from './components'
 import { SearchProvider } from './features/search/SearchContext'
 
 export default function App() {
@@ -8,6 +8,7 @@ export default function App() {
       <Header />
       <Container maxWidth="lg" sx={{ py: 3 }}>
         <SearchPanel />
+        <MapPanel />
         <Results />
       </Container>
     </SearchProvider>

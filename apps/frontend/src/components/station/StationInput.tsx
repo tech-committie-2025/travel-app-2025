@@ -4,11 +4,12 @@ import PlaceIcon from '@mui/icons-material/Place'
 import Autocomplete from '@mui/material/Autocomplete'
 import axios from 'axios'
 import { Station } from '../../features/station/types'
+import { useSearchContext } from '../../features/search/SearchContext'
 
 export default function StationInput() {
+  const { originStation, setOriginStation } = useSearchContext()
   const base = import.meta.env.VITE_API_BASE ?? 'http://localhost:3001'
 
-  const [originStation, setOriginStation] = useState<Station | null>(null)
   const [stationInput, setStationInput] = useState('')
   const [stationOptions, setStationOptions] = useState<Station[]>([])
   const [stationLoading, setStationLoading] = useState(false)
@@ -48,6 +49,8 @@ export default function StationInput() {
           id: r.data.id,
           name: r.data.name,
           city: r.data.city,
+          lat: r.data.lat,
+          lng: r.data.lng,
         })
         setStationInput(r.data.name ?? '')
       }
@@ -67,7 +70,9 @@ export default function StationInput() {
         inputValue={stationInput}
         getOptionLabel={(o) => (o?.name ? `${o.name}${o.city ? `（${o.city}）` : ''}` : '')}
         isOptionEqualToValue={(a, b) => a.id === b.id}
-        onChange={(_, v) => setOriginStation(v)}
+        onChange={(_, v) => {
+          setOriginStation(v)
+          setStationInput(v?.name ?? '')}}
         onInputChange={(_, v, reason) => {
           setStationInput(v)
           if (reason === 'input') {
@@ -76,6 +81,20 @@ export default function StationInput() {
               return
             }
             debouncedFetchStations(v)
+          }
+        }}
+        selectOnFocus
+        clearOnBlur={false}
+        handleHomeEndKeys
+        onKeyDown={(e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault()
+            e.stopPropagation()
+            if (!originStation && stationOptions.length > 0) {
+              const top = stationOptions[0]
+              setOriginStation(top)
+              setStationInput(top.name)
+            }
           }
         }}
         renderInput={(params) => (
