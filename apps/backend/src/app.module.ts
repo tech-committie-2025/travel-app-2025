@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config'
 import { SuggestModule } from './modules/suggest/suggest.module'
 import { StationsModule } from './modules/stations/stations.module'
 import { IsochroneModule } from './modules/isochrone/isochrone.module'
+import { HealthModule } from './modules/health/health.module'
 
 @Module({
   imports: [
@@ -13,6 +14,7 @@ import { IsochroneModule } from './modules/isochrone/isochrone.module'
     StationsModule,
     SuggestModule,
     IsochroneModule,
+    HealthModule,
   ],
 })
 export class AppModule {}

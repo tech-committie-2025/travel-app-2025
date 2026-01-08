@@ -1,9 +1,9 @@
 import { Controller, Get } from '@nestjs/common'
 
-@Controller()
+@Controller('health')
 export class HealthController {
-  @Get('health')
-  get() {
-    return { status: 'ok' }
+  @Get()
+  getHealth() {
+    return { ok: true }
   }
 }

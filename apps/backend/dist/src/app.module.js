@@ -12,6 +12,7 @@ const config_1 = require("@nestjs/config");
 const suggest_module_1 = require("./modules/suggest/suggest.module");
 const stations_module_1 = require("./modules/stations/stations.module");
 const isochrone_module_1 = require("./modules/isochrone/isochrone.module");
+const health_module_1 = require("./modules/health/health.module");
 let AppModule = class AppModule {
 };
 exports.AppModule = AppModule;
@@ -24,6 +25,7 @@ exports.AppModule = AppModule = __decorate([
             stations_module_1.StationsModule,
             suggest_module_1.SuggestModule,
             isochrone_module_1.IsochroneModule,
+            health_module_1.HealthModule,
         ],
     })
 ], AppModule);

@@ -16,7 +16,7 @@ export default function Header() {
       <Toolbar>
         <ExploreIcon sx={{ mr: 1 }} />
         <Typography variant="h6" sx={{ flexGrow: 1 }}>
-          Travel Spark – プチ旅行アドバイザー（MVP）
+          Travel Spark
         </Typography>
         <Typography variant="body2" sx={{ opacity: 0.8 }}>
           Health: {health}
