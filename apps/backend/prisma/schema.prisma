@@ -7,37 +7,53 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum PlaceCategory {
-  LANDMARK
-  MALL
-  PARK
-  MUSEUM
-}
-
 model Station {
-  id        String   @id @default(cuid())
-  name      String   @unique
-  city      String?
-  lat       Float
-  lng       Float
-  places    Place[]
+  id    String  @id @default(cuid())
+  name  String
+  city  String?
+  lat   Float
+  lng   Float
+
+  // Place との関係（既存想定）
+  places Place[] @relation("PlaceStation")
+
+  // StationEdge との関係
+  edgesFrom StationEdge[] @relation("EdgeFrom")
+  edgesTo   StationEdge[] @relation("EdgeTo")
+
+  @@index([name])
 }
 
 model Place {
-  id              String   @id @default(uuid())
-  name            String
-  city            String?
-  lat             Float
-  lng             Float
-  estMinutes      Int
-  priceYen        Int
+  id               String  @id @default(cuid())
+  name             String
+  city             String?
+  lat              Float
+  lng              Float
+  estMinutes       Int
+  priceYen         Int
+  categoryInternal String
+  categoryRaw      String?
 
-  // 内部カテゴリ（アプリ用）
-  categoryInternal String   // e.g. "LANDMARK", "MALL", "PARK", "MUSEUM"
-
-  // 外部カテゴリ（OSM/Googleなどの生データ）
-  categoryRaw      String?  // e.g. "tourism=attraction", "historic=castle"
-
-  nearestStation   Station  @relation(fields: [nearestStationId], references: [id])
   nearestStationId String
+  nearestStation   Station @relation("PlaceStation", fields: [nearestStationId], references: [id])
+
+  @@index([nearestStationId])
+  @@index([categoryInternal])
+}
+
+model StationEdge {
+  id            String  @id @default(cuid())
+  fromId        String
+  toId          String
+  minutes       Int     // 所要時間（分）※概算OK
+  priceYen      Int     // 運賃（円）※概算OK
+  bidirectional Boolean @default(true)
+
+  from Station @relation("EdgeFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  to   Station @relation("EdgeTo",   fields: [toId], references: [id], onDelete: Cascade)
+
+  @@index([fromId])
+  @@index([toId])
+  @@unique([fromId, toId])
 }

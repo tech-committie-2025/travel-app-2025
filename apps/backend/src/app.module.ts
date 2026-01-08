@@ -2,18 +2,17 @@ import { Module } from '@nestjs/common'
 import { ConfigModule } from '@nestjs/config'
 import { SuggestModule } from './modules/suggest/suggest.module'
 import { StationsModule } from './modules/stations/stations.module'
-import { HealthModule } from './modules/health/health.module' // ← 追加(任意)
+import { IsochroneModule } from './modules/isochrone/isochrone.module'
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
-      // monorepo で .env の場所がズレる場合は追記:
-      // envFilePath: ['apps/backend/.env', '.env'],
+      // envFilePath: ['apps/backend/.env', '.env'], // 必要なら
     }),
     StationsModule,
     SuggestModule,
-    HealthModule,
+    IsochroneModule,
   ],
 })
 export class AppModule {}

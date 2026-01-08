@@ -1,152 +1,97 @@
 import { PrismaClient } from '@prisma/client'
+
 const prisma = new PrismaClient()
 
 async function main() {
-  console.log('[seed] started')
-  const tokyoStation = await prisma.station.upsert({
-    where: { id: "tokyo" },
-    update: {},
-    create: { id: "tokyo", name: "東京駅", city: "千代田区", lat: 35.681236, lng: 139.767125 },
-  })
+  // ★ 開発用：毎回作り直す前提（必要なら upsert に変えてOK）
+  await prisma.stationEdge.deleteMany()
+  await prisma.place.deleteMany()
+  await prisma.station.deleteMany()
 
-  const shibuyaStation = await prisma.station.upsert({
-    where: { id: "shibuya" },
-    update: {},
-    create: { id: "shibuya", name: "渋谷駅", city: "渋谷区", lat: 35.658034, lng: 139.701636 },
-  })
-
-  const uenoStation = await prisma.station.upsert({
-    where: { id: "ueno" },
-    update: {},
-    create: { id: "ueno", name: "上野駅", city: "台東区", lat: 35.713768, lng: 139.777254 },
-  })
-
-  const yokohamaStation = await prisma.station.upsert({
-    where: { id: "yokohama" },
-    update: {},
-    create: { id: "yokohama", name: "横浜駅", city: "横浜市西区", lat: 35.465833, lng: 139.622778 },
-  })
-
-  // 観光地 (LANDMARK)
-  await prisma.place.createMany({
+  // ---- Stations（例：最小の主要駅）----
+  const stations = await prisma.station.createManyAndReturn({
     data: [
-      {
-        name: "東京タワー",
-        city: "港区",
-        lat: 35.6586,
-        lng: 139.7454,
-        estMinutes: 20,
-        priceYen: 500,
-        categoryInternal: "LANDMARK",
-        categoryRaw: "tourism=attraction",
-        nearestStationId: tokyoStation.id,
-      },
-      {
-        name: "スカイツリー",
-        city: "墨田区",
-        lat: 35.7101,
-        lng: 139.8107,
-        estMinutes: 35,
-        priceYen: 800,
-        categoryInternal: "LANDMARK",
-        categoryRaw: "tourism=attraction",
-        nearestStationId: uenoStation.id,
-      },
+      { id: 'st_tokyo', name: '東京', city: '東京', lat: 35.681236, lng: 139.767125 },
+      { id: 'st_shinagawa', name: '品川', city: '東京', lat: 35.628471, lng: 139.73876 },
+      { id: 'st_shibuya', name: '渋谷', city: '東京', lat: 35.658034, lng: 139.701636 },
+      { id: 'st_shinjuku', name: '新宿', city: '東京', lat: 35.690921, lng: 139.700258 },
+      { id: 'st_yokohama', name: '横浜', city: '神奈川', lat: 35.465729, lng: 139.622453 },
+      { id: 'st_kawasaki', name: '川崎', city: '神奈川', lat: 35.531743, lng: 139.696999 },
     ],
   })
 
-  // 商業施設 (MALL)
+  const byId = new Map(stations.map(s => [s.id, s]))
+
+  // ---- StationEdges（駅間の概算）----
+  // minutes/priceYen は「だいたい」でOK。まずネットワークを作るのが最優先。
+  await prisma.stationEdge.createMany({
+    data: [
+      // 東海道・京浜東北っぽいイメージ
+      { fromId: 'st_tokyo', toId: 'st_shinagawa', minutes: 10, priceYen: 170, bidirectional: true },
+      { fromId: 'st_shinagawa', toId: 'st_kawasaki', minutes: 10, priceYen: 240, bidirectional: true },
+      { fromId: 'st_kawasaki', toId: 'st_yokohama', minutes: 10, priceYen: 170, bidirectional: true },
+
+      // 山手線っぽいイメージ
+      { fromId: 'st_shibuya', toId: 'st_shinjuku', minutes: 7, priceYen: 170, bidirectional: true },
+      { fromId: 'st_shinjuku', toId: 'st_tokyo', minutes: 14, priceYen: 210, bidirectional: true },
+
+      // 品川⇄渋谷（埋め）
+      { fromId: 'st_shinagawa', toId: 'st_shibuya', minutes: 13, priceYen: 210, bidirectional: true },
+    ],
+  })
+
+  // ---- Places（例：最小）----
   await prisma.place.createMany({
     data: [
       {
-        name: "ららぽーと横浜",
-        city: "横浜市都筑区",
-        lat: 35.5304,
-        lng: 139.5672,
-        estMinutes: 45,
-        priceYen: 700,
-        categoryInternal: "MALL",
-        categoryRaw: "shop=mall",
-        nearestStationId: yokohamaStation.id,
-      },
-      {
-        name: "渋谷ヒカリエ",
-        city: "渋谷区",
+        id: 'pl_hikarie',
+        name: '渋谷ヒカリエ',
+        city: '東京',
         lat: 35.6595,
-        lng: 139.7038,
-        estMinutes: 15,
-        priceYen: 300,
-        categoryInternal: "MALL",
-        categoryRaw: "shop=department_store",
-        nearestStationId: shibuyaStation.id,
+        lng: 139.7034,
+        estMinutes: 0,
+        priceYen: 0,
+        categoryInternal: 'MALL',
+        categoryRaw: null,
+        nearestStationId: 'st_shibuya',
+      },
+      {
+        id: 'pl_tokyo_station',
+        name: '東京駅丸の内駅舎',
+        city: '東京',
+        lat: 35.681236,
+        lng: 139.767125,
+        estMinutes: 0,
+        priceYen: 0,
+        categoryInternal: 'LANDMARK',
+        categoryRaw: null,
+        nearestStationId: 'st_tokyo',
+      },
+      {
+        id: 'pl_yokohama_mm',
+        name: 'みなとみらい',
+        city: '神奈川',
+        lat: 35.4575,
+        lng: 139.6365,
+        estMinutes: 0,
+        priceYen: 0,
+        categoryInternal: 'LANDMARK',
+        categoryRaw: null,
+        nearestStationId: 'st_yokohama',
       },
     ],
   })
 
-  // 公園 (PARK)
-  await prisma.place.createMany({
-    data: [
-      {
-        name: "代々木公園",
-        city: "渋谷区",
-        lat: 35.6717,
-        lng: 139.6949,
-        estMinutes: 30,
-        priceYen: 400,
-        categoryInternal: "PARK",
-        categoryRaw: "leisure=park",
-        nearestStationId: shibuyaStation.id,
-      },
-      {
-        name: "山下公園",
-        city: "横浜市中区",
-        lat: 35.4433,
-        lng: 139.6500,
-        estMinutes: 50,
-        priceYen: 900,
-        categoryInternal: "PARK",
-        categoryRaw: "leisure=park",
-        nearestStationId: yokohamaStation.id,
-      },
-    ],
-  })
-
-  // 博物館 (MUSEUM)
-  await prisma.place.createMany({
-    data: [
-      {
-        name: "国立科学博物館",
-        city: "台東区",
-        lat: 35.7160,
-        lng: 139.7760,
-        estMinutes: 25,
-        priceYen: 600,
-        categoryInternal: "MUSEUM",
-        categoryRaw: "tourism=museum",
-        nearestStationId: uenoStation.id,
-      },
-      {
-        name: "横浜美術館",
-        city: "横浜市西区",
-        lat: 35.4540,
-        lng: 139.6381,
-        estMinutes: 40,
-        priceYen: 700,
-        categoryInternal: "MUSEUM",
-        categoryRaw: "tourism=museum",
-        nearestStationId: yokohamaStation.id,
-      },
-    ],
-  })
-  console.log('[seed] finished')
+  // 目安用に Place の estMinutes / priceYen を「駅到達コスト」から後付けしても良いが、
+  // 今日はアイソクローンAPIが主目的なので省略。
+  console.log('Seed finished:', { stations: stations.length })
 }
 
 main()
-  .then(async () => {
-    await prisma.$disconnect()
-  })
-  .catch(async (e) => {
+  .catch(e => {
     console.error(e)
-    await prisma.$disconnect()
     process.exit(1)
+  })
+  .finally(async () => {
+    await prisma.$disconnect()
   })

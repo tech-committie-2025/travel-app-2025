@@ -16,6 +16,8 @@
     "@mui/lab": "^7.0.0-beta.17",
     "@mui/material": "^6",
     "@mui/system": "^6",
+    "@turf/concave": "^7.3.1",
+    "@turf/helpers": "^7.3.1",
     "axios": "^1.12.2",
     "leaflet": "^1.9.4",
     "react": "^19.1.1",
