@@ -15,7 +15,7 @@ export default function ResultCard({ r }: { r: Result }) {
     <Card variant="outlined" sx={{ height: '100%', display: 'flex', flexDirection: 'column' }}>
       <CardContent sx={{ flexGrow: 1 }}>
         <Stack direction="row" spacing={1} sx={{ mb: 1 }}>
-          <Chip label={CAT_LABEL[r.category]} size="small" color="primary" variant="outlined" />
+          <Chip label={CAT_LABEL[r.categoryInternal]} size="small" color="primary" variant="outlined" />
           <Chip icon={<PlaceIcon />} label={r.nearestStation.name} size="small" variant="outlined" />
         </Stack>
         <Typography variant="h6" sx={{ mb: 0.5 }}>

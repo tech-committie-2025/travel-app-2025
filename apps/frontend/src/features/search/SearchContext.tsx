@@ -1,19 +1,127 @@
-import { createContext, useContext, ReactNode } from 'react'
-import { useSearch } from './useSearch'
-import type { ReturnTypeUseSearch } from './useSearch'
+import React, { createContext, useContext, useMemo, useState } from 'react'
+import axios from 'axios'
+import type { Station } from '../station/types'
 
-const SearchContext = createContext<ReturnTypeUseSearch | undefined>(undefined)
+export type Category = 'LANDMARK' | 'MALL' | 'PARK' | 'MUSEUM'
+export type SortKey = 'price' | 'time'
+export type SortOrder = 'asc' | 'desc'
 
-export function SearchProvider({ children }: { children: ReactNode }) {
-  const search = useSearch()
-  return (
-    <SearchContext.Provider value={search}>
-      {children}
-    </SearchContext.Provider>
-  )
+export type SearchContextValue = {
+  // 出発駅
+  originStation: Station | null
+  setOriginStation: React.Dispatch<React.SetStateAction<Station | null>>
+
+  // 条件
+  minutes: number | ''
+  setMinutes: React.Dispatch<React.SetStateAction<number | ''>>
+  yen: number | ''
+  setYen: React.Dispatch<React.SetStateAction<number | ''>>
+
+  // カテゴリ
+  catSel: Record<Category, boolean>
+  setCatSel: React.Dispatch<React.SetStateAction<Record<Category, boolean>>>
+  allCats: readonly Category[]
+
+  // 並び替え
+  sortKey: SortKey
+  setSortKey: React.Dispatch<React.SetStateAction<SortKey>>
+  sortOrder: SortOrder
+  setSortOrder: React.Dispatch<React.SetStateAction<SortOrder>>
+
+  // 検索
+  loading: boolean
+  search: () => Promise<void>
+
+  // プリセット
+  MINUTE_PRESETS: readonly number[]
+  YEN_PRESETS: readonly number[]
+
+  // 結果
+  results: any[]
+  setResults: React.Dispatch<React.SetStateAction<any[]>>
 }
 
-export function useSearchContext() {
+const SearchContext = createContext<SearchContextValue | null>(null)
+
+const ALL_CATS = ['LANDMARK', 'MALL', 'PARK', 'MUSEUM'] as const
+const MINUTE_PRESETS = [60, 120, 180] as const
+const YEN_PRESETS = [500, 1000, 5000, 10000] as const
+
+export function SearchProvider({ children }: { children: React.ReactNode }) {
+  const base = import.meta.env.VITE_API_BASE ?? 'http://localhost:3001'
+
+  const [originStation, setOriginStation] = useState<Station | null>(null)
+  const [minutes, setMinutes] = useState<number | ''>('')
+  const [yen, setYen] = useState<number | ''>('')
+
+  const [catSel, setCatSel] = useState<Record<Category, boolean>>({
+    LANDMARK: true,
+    MALL: true,
+    PARK: true,
+    MUSEUM: true,
+  })
+
+  const [sortKey, setSortKey] = useState<SortKey>('price')
+  const [sortOrder, setSortOrder] = useState<SortOrder>('asc')
+
+  const [loading, setLoading] = useState(false)
+  const [results, setResults] = useState<any[]>([])
+
+  const search = async () => {
+    setLoading(true)
+    try {
+      const params: any = {}
+
+      // 出発駅
+      if (originStation?.id) params.originStationId = originStation.id
+
+      // 条件
+      if (minutes !== '') params.maxMinutes = minutes
+      if (yen !== '') params.maxYen = yen
+
+      // カテゴリ（全選択は省略）
+      const cats = ALL_CATS.filter((c) => !!catSel[c])
+      if (cats.length && cats.length < ALL_CATS.length) params.categories = cats.join(',')
+
+      // 並び替え
+      params.sort = sortKey
+      params.order = sortOrder
+
+      const r = await axios.get(`${base}/suggest`, { params })
+      setResults(r.data?.results ?? [])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const value = useMemo<SearchContextValue>(() => {
+    return {
+      originStation,
+      setOriginStation,
+      minutes,
+      setMinutes,
+      yen,
+      setYen,
+      catSel,
+      setCatSel,
+      allCats: ALL_CATS,
+      sortKey,
+      setSortKey,
+      sortOrder,
+      setSortOrder,
+      loading,
+      search,
+      MINUTE_PRESETS,
+      YEN_PRESETS,
+      results,
+      setResults,
+    }
+  }, [originStation, minutes, yen, catSel, sortKey, sortOrder, loading, results])
+
+  return <SearchContext.Provider value={value}>{children}</SearchContext.Provider>
+}
+
+export function useSearchContext(): SearchContextValue {
   const ctx = useContext(SearchContext)
   if (!ctx) throw new Error('useSearchContext must be used within SearchProvider')
   return ctx

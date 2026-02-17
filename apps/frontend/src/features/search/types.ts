@@ -3,10 +3,14 @@ export type Category = 'LANDMARK' | 'MALL' | 'PARK' | 'MUSEUM'
 export type Result = {
   id: string
   name: string
-  category: Category
+
   city: string
+  lat: number
+  lng: number
   estMinutes: number
   priceYen: number
+  categoryInternal: Category
+  categoryRaw?: string | null
   nearestStation: { id: string; name: string; city?: string | null }
 }
 

@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import axios from 'axios'
-import { Result, Category, CAT_LABEL } from './types'
+import { Result, Category } from './types'
+import type { Station } from '../station/types'
 
 export function useSearch() {
   const base = import.meta.env.VITE_API_BASE ?? 'http://localhost:3001'
+  const [originStation, setOriginStation] = useState<Station | null>(null)
   const [minutes, setMinutes] = useState<number | ''>('')
   const [yen, setYen] = useState<number | ''>('')
   const [catSel, setCatSel] = useState<Record<string, boolean>>({
@@ -24,6 +26,7 @@ export function useSearch() {
       const params: any = {}
       if (minutes !== '') params.maxMinutes = minutes
       if (yen !== '') params.maxYen = yen
+      if (originStation?.id) params.originStationId = originStation.id
       const cats = allCats.filter(c => catSel[c])
       if (cats.length && cats.length < allCats.length) params.categories = cats.join(',')
       params.sort = sortKey
@@ -46,6 +49,7 @@ export function useSearch() {
     sortOrder, setSortOrder,
     search,
     MINUTE_PRESETS, YEN_PRESETS,
+    originStation, setOriginStation,
   }
 }
 export type ReturnTypeUseSearch = ReturnType<typeof useSearch>

@@ -16,12 +16,17 @@
     "@mui/lab": "^7.0.0-beta.17",
     "@mui/material": "^6",
     "@mui/system": "^6",
+    "@turf/concave": "^7.3.1",
+    "@turf/helpers": "^7.3.1",
     "axios": "^1.12.2",
+    "leaflet": "^1.9.4",
     "react": "^19.1.1",
-    "react-dom": "^19.1.1"
+    "react-dom": "^19.1.1",
+    "react-leaflet": "^5.0.0"
   },
   "devDependencies": {
     "@eslint/js": "^9.33.0",
+    "@types/leaflet": "^1",
     "@types/react": "^18.2",
     "@types/react-dom": "^18.2",
     "@vitejs/plugin-react": "^5.0.0",
