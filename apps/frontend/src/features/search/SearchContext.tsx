@@ -2,7 +2,12 @@ import React, { createContext, useContext, useMemo, useState } from 'react'
 import axios from 'axios'
 import type { Station } from '../station/types'
 
-export type Category = 'LANDMARK' | 'MALL' | 'PARK' | 'MUSEUM'
+export type Category = 
+  | 'SIGHTSEEING'
+  | 'NATURE'
+  | 'SHOPPING'
+  | 'ENTERTAINMENT'
+  | 'LEISURE'
 export type SortKey = 'price' | 'time'
 export type SortOrder = 'asc' | 'desc'
 
@@ -39,11 +44,17 @@ export type SearchContextValue = {
   // 結果
   results: any[]
   setResults: React.Dispatch<React.SetStateAction<any[]>>
+
+  // マップ↔カード連動
+  hoveredPlaceId: string | null
+  setHoveredPlaceId: React.Dispatch<React.SetStateAction<string | null>>
+  selectedPlaceId: string | null
+  setSelectedPlaceId: React.Dispatch<React.SetStateAction<string | null>>
 }
 
 const SearchContext = createContext<SearchContextValue | null>(null)
 
-const ALL_CATS = ['LANDMARK', 'MALL', 'PARK', 'MUSEUM'] as const
+const ALL_CATS = ['SIGHTSEEING', 'NATURE', 'SHOPPING', 'ENTERTAINMENT', 'LEISURE'] as const
 const MINUTE_PRESETS = [60, 120, 180] as const
 const YEN_PRESETS = [500, 1000, 5000, 10000] as const
 
@@ -55,10 +66,11 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
   const [yen, setYen] = useState<number | ''>('')
 
   const [catSel, setCatSel] = useState<Record<Category, boolean>>({
-    LANDMARK: true,
-    MALL: true,
-    PARK: true,
-    MUSEUM: true,
+    SIGHTSEEING: true,
+    NATURE: true,
+    SHOPPING: true,
+    ENTERTAINMENT: true,
+    LEISURE: true,
   })
 
   const [sortKey, setSortKey] = useState<SortKey>('price')
@@ -66,6 +78,10 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
 
   const [loading, setLoading] = useState(false)
   const [results, setResults] = useState<any[]>([])
+
+  // マップ↔カード連動
+  const [hoveredPlaceId, setHoveredPlaceId] = useState<string | null>(null)
+  const [selectedPlaceId, setSelectedPlaceId] = useState<string | null>(null)
 
   const search = async () => {
     setLoading(true)
@@ -115,8 +131,12 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
       YEN_PRESETS,
       results,
       setResults,
+      hoveredPlaceId,
+      setHoveredPlaceId,
+      selectedPlaceId,
+      setSelectedPlaceId,
     }
-  }, [originStation, minutes, yen, catSel, sortKey, sortOrder, loading, results])
+  }, [originStation, minutes, yen, catSel, sortKey, sortOrder, loading, results, hoveredPlaceId, selectedPlaceId])
 
   return <SearchContext.Provider value={value}>{children}</SearchContext.Provider>
 }

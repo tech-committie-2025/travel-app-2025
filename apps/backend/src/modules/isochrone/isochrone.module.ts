@@ -9,5 +9,6 @@ import { StationEdgeRepository } from '../../infra/repositories/station-edge.rep
   imports: [PrismaModule],
   controllers: [IsochroneController],
   providers: [IsochroneService, StationRepository, StationEdgeRepository],
+  exports: [IsochroneService, StationRepository, StationEdgeRepository],
 })
 export class IsochroneModule {}

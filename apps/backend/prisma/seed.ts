@@ -1,8 +1,8 @@
 // apps/backend/prisma/seed.ts
 import { PrismaClient, Prisma } from '@prisma/client'
-import { stations } from './seed-data/stations'
-import { stationEdges } from './seed-data/edges'
-import { places } from './seed-data/places'
+import { stations } from './seed-data/stations-osm'
+import { stationEdges } from './seed-data/edges-osm'
+import { places } from './seed-data/places-osm'
 
 const prisma = new PrismaClient()
 

@@ -7,10 +7,10 @@ export class StationsController {
 
   @Get()
   @Header('Cache-Control', 'no-store')
-  async list(@Query('q') q?: string, @Query('limit') limit?: string) {
-    if (!q) return []
+  async list(@Query('query') query?: string, @Query('limit') limit?: string) {
+    if (!query) return []
     const take = Math.min(parseInt(limit ?? '20', 10), 50)
-    return this.service.searchByName(q, take)
+    return this.service.searchByName(query, take)
   }
 
   @Get('nearest')

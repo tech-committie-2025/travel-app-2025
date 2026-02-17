@@ -82,8 +82,9 @@ export class IsochroneService {
     origin: string,
     weight: (e: Edge) => number,
     limit: number,
-  ): Map<string, number> {
+  ): { dist: Map<string, number>; parent: Map<string, string> } {
     const dist = new Map<string, number>()
+    const parent = new Map<string, string>()
     dist.set(origin, 0)
 
     const pq = new MinHeap<{ id: string; d: number }>((a, b) => a.d < b.d)
@@ -101,12 +102,26 @@ export class IsochroneService {
         const prev = dist.get(e.to)
         if (prev === undefined || nd < prev) {
           dist.set(e.to, nd)
+          parent.set(e.to, cur.id)
           pq.push({ id: e.to, d: nd })
         }
       }
     }
 
-    return dist
+    return { dist, parent }
+  }
+
+  private buildPath(parent: Map<string, string>, origin: string, target: string): string[] {
+    if (origin === target) return [origin]
+    const path: string[] = []
+    let current = target
+    while (current) {
+      path.unshift(current)
+      const p = parent.get(current)
+      if (!p || p === current) break
+      current = p
+    }
+    return path
   }
 
   async reachableStations(params: {
@@ -129,7 +144,7 @@ export class IsochroneService {
 
     const mode = limitMinutes ? 'minutes' : 'yen'
     const limit = limitMinutes ?? limitYen ?? 0
-    const dist = this.dijkstra(
+    const { dist, parent } = this.dijkstra(
       graph,
       originStationId,
       mode === 'minutes' ? (e) => e.minutes : (e) => e.priceYen,
@@ -139,15 +154,25 @@ export class IsochroneService {
     const ids = Array.from(dist.keys())
     const list = await this.stations.findByIds(ids)
 
-    // コストも返す（フロントで色分け等に使える）
-    const points = list.map(s => ({
-      id: s.id,
-      name: s.name,
-      city: s.city ?? null,
-      lat: s.lat,
-      lng: s.lng,
-      cost: dist.get(s.id) ?? 0,
-    }))
+    // 駅名マップを作成（経路復元用）
+    const stationMap = new Map(list.map(s => [s.id, s]))
+    stationMap.set(origin.id, origin)
+
+    // コストと経路を返す
+    const points = list.map(s => {
+      const path = this.buildPath(parent, originStationId, s.id)
+      const pathNames = path.map(id => stationMap.get(id)?.name ?? id)
+      
+      return {
+        id: s.id,
+        name: s.name,
+        city: s.city ?? null,
+        lat: s.lat,
+        lng: s.lng,
+        cost: dist.get(s.id) ?? 0,
+        path: pathNames,
+      }
+    })
 
     return {
       origin,

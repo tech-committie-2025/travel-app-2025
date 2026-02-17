@@ -1,4 +1,9 @@
-export type Category = 'LANDMARK' | 'MALL' | 'PARK' | 'MUSEUM'
+export type Category = 
+  | 'SIGHTSEEING'
+  | 'NATURE'
+  | 'SHOPPING'
+  | 'ENTERTAINMENT'
+  | 'LEISURE'
 
 export type Result = {
   id: string
@@ -12,11 +17,13 @@ export type Result = {
   categoryInternal: Category
   categoryRaw?: string | null
   nearestStation: { id: string; name: string; city?: string | null }
+  path?: string[] | null // 経路（駅名の配列）
 }
 
 export const CAT_LABEL: Record<Category, string> = {
-  LANDMARK: '観光地',
-  MALL: '大型商業施設',
-  PARK: '公園',
-  MUSEUM: '美術館/博物館',
+  SIGHTSEEING: '観光',
+  NATURE: '自然',
+  SHOPPING: 'ショッピング',
+  ENTERTAINMENT: 'エンタメ',
+  LEISURE: 'レジャー',
 }

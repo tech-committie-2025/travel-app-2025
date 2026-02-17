@@ -1,7 +1,11 @@
-import { IsIn, IsInt, IsOptional, IsPositive } from 'class-validator'
+import { IsIn, IsInt, IsOptional, IsPositive, IsString } from 'class-validator'
 import { Transform } from 'class-transformer'
 
 export class SuggestQueryDto {
+  @IsOptional()
+  @IsString()
+  originStationId?: string
+
   @IsOptional()
   @Transform(({ value }) => value !== undefined ? parseInt(value, 10) : undefined)
   @IsInt()

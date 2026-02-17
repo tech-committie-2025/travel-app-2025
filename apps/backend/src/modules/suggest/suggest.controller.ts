@@ -15,6 +15,7 @@ export class SuggestController {
       .filter(Boolean) as Array<'LANDMARK'|'MALL'|'PARK'|'MUSEUM'>
 
     return this.service.search({
+      originStationId: q.originStationId,
       maxMinutes: q.maxMinutes,
       maxYen: q.maxYen,
       categories: cats.length ? cats : undefined,
