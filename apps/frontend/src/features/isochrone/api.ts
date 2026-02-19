@@ -9,6 +9,7 @@ export type IsochronePoint = {
   lat: number
   lng: number
   cost: number
+  path: string[] // 経路（駅名の配列）
 }
 
 export type IsochroneResponse = {

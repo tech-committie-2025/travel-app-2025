@@ -18,8 +18,10 @@ import {
   CircleMarker,
   useMap,
 } from 'react-leaflet'
+import MarkerClusterGroup from 'react-leaflet-cluster'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
+import '../../styles/leaflet-cluster.css'
 
 import marker2x from 'leaflet/dist/images/marker-icon-2x.png'
 import marker from 'leaflet/dist/images/marker-icon.png'
@@ -79,8 +81,18 @@ function geojsonPolygonToLatLngs(geo: any): LatLngTuple[] | null {
 export default function MapPanel() {
   const base = import.meta.env.VITE_API_BASE ?? 'http://localhost:3001'
 
-  // SearchContext（あなたの前提通り取れる想定）
-  const { originStation, minutes, yen, results } = useSearchContext() as any
+  // SearchContext
+  const { 
+    originStation, 
+    minutes, 
+    yen, 
+    results,
+    hoveredPlaceId,
+    setHoveredPlaceId,
+    selectedPlaceId,
+    setSelectedPlaceId,
+    loading: searchLoading,
+  } = useSearchContext() as any
 
   // 地図中心：出発駅に追従
   const [center, setCenter] = useState<LatLngTuple>([35.681236, 139.767125])
@@ -93,6 +105,9 @@ export default function MapPanel() {
 
   // 追加：到達駅点群の表示（デバッグ兼）
   const [showReachablePoints, setShowReachablePoints] = useState(true)
+
+  // マーカークラスタリングの有効/無効
+  const [enableClustering, setEnableClustering] = useState(true)
 
   const [isoLoading, setIsoLoading] = useState(false)
   const [isoError, setIsoError] = useState<string | null>(null)
@@ -224,6 +239,11 @@ export default function MapPanel() {
                 control={<Switch checked={showCircles} onChange={(e) => setShowCircles(e.target.checked)} />}
                 label="目安の円"
               />
+              <FormControlLabel
+                sx={{ m: 0 }}
+                control={<Switch checked={enableClustering} onChange={(e) => setEnableClustering(e.target.checked)} />}
+                label="クラスタ"
+              />
             </Box>
           </Box>
 
@@ -237,7 +257,32 @@ export default function MapPanel() {
             到達駅数: {isoPoints.length}（6以上でポリゴンが安定しやすい）
           </Typography>
 
-          <div style={{ height: 420, width: '100%' }}>
+          <div style={{ height: 420, width: '100%', position: 'relative' }}>
+            {/* 検索中オーバーレイ */}
+            {searchLoading && (
+              <Box
+                sx={{
+                  position: 'absolute',
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  bgcolor: 'rgba(255, 255, 255, 0.8)',
+                  zIndex: 1000,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  borderRadius: 2,
+                }}
+              >
+                <CircularProgress size={48} />
+                <Typography variant="body2" sx={{ mt: 2, color: 'text.secondary' }}>
+                  候補地を検索しています...
+                </Typography>
+              </Box>
+            )}
+
             <MapContainer center={center} zoom={11} style={{ height: '100%', width: '100%', borderRadius: 8 }}>
               <RecenterOnChange center={center} />
 
@@ -300,18 +345,237 @@ export default function MapPanel() {
               )}
 
               {/* スポット（検索結果） */}
+              {enableClustering ? (
+                <MarkerClusterGroup
+                  chunkedLoading
+                  maxClusterRadius={60}
+                  spiderfyOnMaxZoom={true}
+                  showCoverageOnHover={false}
+                  iconCreateFunction={(cluster: any) => {
+                    const count = cluster.getChildCount()
+                    let size = 'small'
+                    if (count >= 10) size = 'large'
+                    else if (count >= 5) size = 'medium'
+
+                    return new L.DivIcon({
+                      html: `<div style="
+                        background: linear-gradient(135deg, #e53935 0%, #c62828 100%);
+                        color: white;
+                        border-radius: 50%;
+                        border: 3px solid white;
+                        box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+                        display: flex;
+                        align-items: center;
+                        justify-content: center;
+                        font-weight: bold;
+                        font-size: ${size === 'large' ? '16px' : size === 'medium' ? '14px' : '12px'};
+                      ">${count}</div>`,
+                      className: '',
+                      iconSize: new L.Point(
+                        size === 'large' ? 50 : size === 'medium' ? 40 : 32,
+                        size === 'large' ? 50 : size === 'medium' ? 40 : 32
+                      ),
+                    })
+                  }}
+                >
+                  {Array.isArray(results) &&
+                    results
+                      .filter((r: any) => hoveredPlaceId !== r.id && selectedPlaceId !== r.id)
+                      .map((r: any) => {
+                        const customIcon = new L.DivIcon({
+                          html: `<div style="
+                            position: relative;
+                          ">
+                            <div style="
+                              background: #e53935;
+                              width: 18px;
+                              height: 18px;
+                              border-radius: 50%;
+                              border: 3px solid white;
+                              box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+                              position: absolute;
+                              top: -9px;
+                              left: -9px;
+                            "></div>
+                            <div style="
+                              width: 0;
+                              height: 0;
+                              border-left: 5px solid transparent;
+                              border-right: 5px solid transparent;
+                              border-top: 8px solid white;
+                              position: absolute;
+                              top: 9px;
+                              left: -5px;
+                              filter: drop-shadow(0 1px 3px rgba(0,0,0,0.3));
+                            "></div>
+                          </div>`,
+                          className: '',
+                          iconSize: [18, 27],
+                          iconAnchor: [9, 27],
+                        })
+
+                        return (
+                          <Marker
+                            key={r.id}
+                            position={[r.lat, r.lng]}
+                            icon={customIcon}
+                            eventHandlers={{
+                              click: () => setSelectedPlaceId((prev: string | null) => prev === r.id ? null : r.id),
+                            }}
+                          >
+                            <Popup>
+                              <div style={{ lineHeight: 1.4 }}>
+                                <strong>{r.name}</strong><br />
+                                {r.city}<br />
+                                所要 {r.estMinutes} 分 / 概算 ¥{Number(r.priceYen).toLocaleString()}
+                                {r.path && r.path.length > 1 && (
+                                  <>
+                                    <br />
+                                    <span style={{ fontSize: '0.85em', color: '#1976d2' }}>
+                                      経路: {r.path.join(' → ')}
+                                    </span>
+                                  </>
+                                )}
+                              </div>
+                            </Popup>
+                          </Marker>
+                        )
+                      })}
+                </MarkerClusterGroup>
+              ) : (
+                Array.isArray(results) &&
+                  results
+                    .filter((r: any) => hoveredPlaceId !== r.id && selectedPlaceId !== r.id)
+                    .map((r: any) => {
+                      const customIcon = new L.DivIcon({
+                        html: `<div style="
+                          position: relative;
+                        ">
+                          <div style="
+                            background: #e53935;
+                            width: 18px;
+                            height: 18px;
+                            border-radius: 50%;
+                            border: 3px solid white;
+                            box-shadow: 0 2px 8px rgba(0,0,0,0.4);
+                            position: absolute;
+                            top: -9px;
+                            left: -9px;
+                          "></div>
+                          <div style="
+                            width: 0;
+                            height: 0;
+                            border-left: 5px solid transparent;
+                            border-right: 5px solid transparent;
+                            border-top: 8px solid white;
+                            position: absolute;
+                            top: 9px;
+                            left: -5px;
+                            filter: drop-shadow(0 1px 3px rgba(0,0,0,0.3));
+                          "></div>
+                        </div>`,
+                        className: '',
+                        iconSize: [18, 27],
+                        iconAnchor: [9, 27],
+                      })
+
+                      return (
+                        <Marker
+                          key={r.id}
+                          position={[r.lat, r.lng]}
+                          icon={customIcon}
+                          eventHandlers={{
+                          click: () => setSelectedPlaceId((prev: string | null) => prev === r.id ? null : r.id),
+                          }}
+                        >
+                          <Popup>
+                            <div style={{ lineHeight: 1.4 }}>
+                              <strong>{r.name}</strong><br />
+                              {r.city}<br />
+                              所要 {r.estMinutes} 分 / 概算 ¥{Number(r.priceYen).toLocaleString()}
+                              {r.path && r.path.length > 1 && (
+                                <>
+                                  <br />
+                                  <span style={{ fontSize: '0.85em', color: '#1976d2' }}>
+                                    経路: {r.path.join(' → ')}
+                                  </span>
+                                </>
+                              )}
+                            </div>
+                          </Popup>
+                        </Marker>
+                      )
+                    })
+              )}
+
+              {/* hover/selectedマーカーは常に個別表示（クラスタリング対象外） */}
               {Array.isArray(results) &&
-                results.map((r: any) => (
-                  <Marker key={r.id} position={[r.lat, r.lng]}>
-                    <Popup>
-                      <div style={{ lineHeight: 1.4 }}>
-                        <strong>{r.name}</strong><br />
-                        {r.city}<br />
-                        所要 {r.estMinutes} 分 / 概算 ¥{Number(r.priceYen).toLocaleString()}
-                      </div>
-                    </Popup>
-                  </Marker>
-                ))}
+                results
+                  .filter((r: any) => hoveredPlaceId === r.id || selectedPlaceId === r.id)
+                  .map((r: any) => {
+                    const isHovered = hoveredPlaceId === r.id
+                    const isSelected = selectedPlaceId === r.id
+
+                    const customIcon = new L.DivIcon({
+                      html: `<div style="
+                        position: relative;
+                      ">
+                        <div style="
+                          background: ${isSelected ? '#1565c0' : '#f57c00'};
+                          width: 24px;
+                          height: 24px;
+                          border-radius: 50%;
+                          border: 4px solid white;
+                          box-shadow: 0 3px 12px rgba(0,0,0,0.5);
+                          position: absolute;
+                          top: -12px;
+                          left: -12px;
+                        "></div>
+                        <div style="
+                          width: 0;
+                          height: 0;
+                          border-left: 6px solid transparent;
+                          border-right: 6px solid transparent;
+                          border-top: 10px solid white;
+                          position: absolute;
+                          top: 12px;
+                          left: -6px;
+                          filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+                        "></div>
+                      </div>`,
+                      className: '',
+                      iconSize: [24, 34],
+                      iconAnchor: [12, 34],
+                    })
+
+                    return (
+                      <Marker
+                        key={r.id}
+                        position={[r.lat, r.lng]}
+                        icon={customIcon}
+                        zIndexOffset={isSelected ? 1000 : 500}
+                        eventHandlers={{
+                          click: () => setSelectedPlaceId((prev: string | null) => prev === r.id ? null : r.id),
+                        }}
+                      >
+                        <Popup>
+                          <div style={{ lineHeight: 1.4 }}>
+                            <strong>{r.name}</strong><br />
+                            {r.city}<br />
+                            所要 {r.estMinutes} 分 / 概算 ¥{Number(r.priceYen).toLocaleString()}
+                            {r.path && r.path.length > 1 && (
+                              <>
+                                <br />
+                                <span style={{ fontSize: '0.85em', color: '#1976d2' }}>
+                                  経路: {r.path.join(' → ')}
+                                </span>
+                              </>
+                            )}
+                          </div>
+                        </Popup>
+                      </Marker>
+                    )
+                  })}
             </MapContainer>
           </div>
 

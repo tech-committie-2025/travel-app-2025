@@ -12,6 +12,7 @@ import {
   InputAdornment,
   Box,
   useMediaQuery,
+  CircularProgress,
 } from '@mui/material'
 import Grid2 from '@mui/material/Grid2'
 import { useTheme } from '@mui/material/styles'
@@ -300,6 +301,7 @@ export default function SearchPanel({ onSearched }: { onSearched?: () => void })
               size="large"
               onClick={doSearch}
               disabled={loading}
+              startIcon={loading ? <CircularProgress size={20} color="inherit" /> : undefined}
               sx={{
                 minHeight: 48,
                 px: 4,

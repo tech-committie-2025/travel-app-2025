@@ -33,7 +33,7 @@ export default function StationInput() {
       const reqId = ++reqIdRef.current
       setStationLoading(true)
       try {
-        const r = await axios.get(`${base}/stations`, { params: { q, limit: 20 } })
+        const r = await axios.get(`${base}/stations`, { params: { query: q, limit: 20 } })
         if (reqId !== reqIdRef.current) return
         setStationOptions(r.data ?? [])
       } catch (e: any) {
