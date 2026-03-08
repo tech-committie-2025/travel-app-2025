@@ -54,12 +54,16 @@ class MinHeap<T> {
 
 @Injectable()
 export class IsochroneService {
+  private graphCache: Map<string, Edge[]> | null = null
+
   constructor(
     private stations: StationRepository,
     private edges: StationEdgeRepository,
   ) {}
 
   private async buildGraph(): Promise<Map<string, Edge[]>> {
+    if (this.graphCache) return this.graphCache
+
     const list = await this.edges.listAll()
     const g = new Map<string, Edge[]>()
 
@@ -74,6 +78,7 @@ export class IsochroneService {
       if (e.bidirectional) add(e.toId, e.fromId, e.minutes, e.priceYen)
     }
 
+    this.graphCache = g
     return g
   }
 

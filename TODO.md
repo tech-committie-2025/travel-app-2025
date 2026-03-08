@@ -16,7 +16,7 @@
 
 ### パフォーマンス
 
-- [ ] **Isochrone グラフのキャッシング**
+- [x] **Isochrone グラフのキャッシング**
   `IsochroneService.buildGraph()` が毎リクエスト全エッジをDBから読み込む。グラフは静的なので、メモリキャッシュ（例: NestJS の `CacheModule`）で大幅に改善できる。
 
 - [ ] **最寄り駅検索のクエリ最適化**

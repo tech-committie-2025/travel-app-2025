@@ -157,6 +157,51 @@ git rm -r --cached apps/backend/dist/
 
 ---
 
+---
+
+### 7. 高優先度パフォーマンス改善
+
+#### タスク3: Isochrone グラフのインメモリキャッシング
+
+**対象ファイル**: `apps/backend/src/modules/isochrone/isochrone.service.ts`
+
+**問題**: `buildGraph()` が呼ばれるたびに `StationEdge` テーブルの全件（15,980件）をDBから読み込んでグラフを再構築していた。駅間の接続データは静的なので毎回読み込む必要がなかった。
+
+**修正内容**: クラスプロパティ `graphCache` を追加し、初回のみDBから構築・以降はキャッシュを返すよう変更。
+
+```typescript
+// 追加したプロパティ
+private graphCache: Map<string, Edge[]> | null = null
+
+// buildGraph() の先頭に追加
+if (this.graphCache) return this.graphCache
+// ...構築後...
+this.graphCache = g
+```
+
+**動作確認コマンド**:
+```bash
+# 有効な駅IDを取得
+curl -s "http://localhost:3001/stations?query=%E6%96%B0%E5%AE%BF&limit=5"
+# → 新宿駅 ID: s605
+
+# 1回目（DBから読み込み）・2回目以降（キャッシュ）の応答時間を比較
+curl -s -o /dev/null -w "HTTP %{http_code} / 時間: %{time_total}s\n" \
+  "http://localhost:3001/isochrone/stations?originStationId=s605&limitMinutes=30"
+```
+
+**動作確認結果**:
+
+| | 応答時間 |
+|---|---|
+| 1回目（DBから読み込み） | 122ms |
+| 2回目（キャッシュ） | 18ms |
+| 3回目（キャッシュ・別条件） | 31ms |
+
+キャッシュ適用後は約4〜6倍高速化。
+
+---
+
 ## 判明した既知の問題・注意事項
 
 | 項目 | 内容 |
