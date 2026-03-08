@@ -108,6 +108,24 @@ yarn dev
 [BE] Backend listening on http://localhost:3001
 ```
 
+### 手順7: 動作確認
+
+```bash
+curl -s -o /dev/null -w "%{http_code}" http://localhost:5173
+# → 200
+
+curl -s -o /dev/null -w "%{http_code}" http://localhost:3001
+# → 404（ルートパスにエンドポイントなし、正常）
+
+curl -s http://localhost:3001/health
+# → {"ok":true}
+```
+
+| サービス | URL | HTTPステータス | 備考 |
+|---|---|---|---|
+| Frontend (Vite) | http://localhost:5173 | 200 OK | 正常 |
+| Backend (NestJS) | http://localhost:3001/health | 200 OK `{"ok":true}` | 正常 |
+
 ### 補足
 
 - Node.js 22.11.0 使用中。Vite は 20.19+ または 22.12+ を推奨しているが、起動は正常に完了。
