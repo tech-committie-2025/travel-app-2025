@@ -8,10 +8,10 @@
 
 ### バグ修正
 
-- [ ] **カテゴリ型の不一致を修正**
+- [x] **カテゴリ型の不一致を修正**
   `apps/backend/src/modules/suggest/suggest.controller.ts` の15行目で古いカテゴリ名（`LANDMARK`/`MALL`/`PARK`/`MUSEUM`）がハードコーディングされており、実際のデータ（`SIGHTSEEING`/`NATURE`/`SHOPPING`/`ENTERTAINMENT`/`LEISURE`）と不一致。カテゴリフィルタが正しく機能しない。
 
-- [ ] **未使用ファイルの削除**
+- [x] **未使用ファイルの削除**
   `apps/frontend/src/features/search/useSearch.ts` は `SearchContext` と機能が重複しており使用されていない。古いカテゴリ定義が残っていて混乱の原因になる。
 
 ### パフォーマンス
