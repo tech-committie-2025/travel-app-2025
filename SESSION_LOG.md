@@ -202,6 +202,58 @@ curl -s -o /dev/null -w "HTTP %{http_code} / 時間: %{time_total}s\n" \
 
 ---
 
+---
+
+### 8. 高優先度パフォーマンス改善（続き）
+
+#### タスク4: 最寄り駅検索のクエリ最適化
+
+**対象ファイル**:
+- `apps/backend/src/infra/repositories/station.repository.ts`
+- `apps/backend/src/modules/stations/stations.service.ts`
+
+**問題**:
+- `findAllForNearest(1000)` が全1352駅のうち1000件をメモリに読み込んでループで距離計算していた
+- 1000件上限のため残り352駅が最寄り候補から漏れる可能性もあった
+
+**修正内容**: `findAllForNearest()` を廃止し、**バウンディングボックス（±0.5度 ≈ 約55km四方）でDBレベルで事前絞り込み**する `findNearby()` メソッドに置き換え。
+
+```typescript
+// station.repository.ts: 新メソッド
+findNearby(lat: number, lng: number, delta = 0.5) {
+  return this.prisma.station.findMany({
+    where: {
+      lat: { gte: lat - delta, lte: lat + delta },
+      lng: { gte: lng - delta, lte: lng + delta },
+    },
+    select: { id: true, name: true, city: true, lat: true, lng: true },
+  })
+}
+
+// stations.service.ts: findAllForNearest → findNearby に変更
+const list = await this.stations.findNearby(lat, lng)
+```
+
+**動作確認コマンド**:
+```bash
+# 新宿付近の最寄り駅を検索
+curl -s "http://localhost:3001/stations/nearest?lat=35.6896&lng=139.7006"
+# → {"id":"s619","name":"新線新宿",...,"distKm":0.169...}
+
+# 郊外（大宮付近）でも正常動作を確認
+curl -s "http://localhost:3001/stations/nearest?lat=35.9062&lng=139.6239"
+# → {"id":"s825","name":"大宮",...,"distKm":0.043...}
+
+# 応答時間確認
+curl -s -o /dev/null -w "HTTP %{http_code} / 時間: %{time_total}s\n" \
+  "http://localhost:3001/stations/nearest?lat=35.6896&lng=139.7006"
+# → HTTP 200 / 時間: 0.013s
+```
+
+**動作確認結果**: 正常に最寄り駅を返却。スキーマ変更不要で対応完了。
+
+---
+
 ## 判明した既知の問題・注意事項
 
 | 項目 | 内容 |

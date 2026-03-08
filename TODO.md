@@ -19,7 +19,7 @@
 - [x] **Isochrone グラフのキャッシング**
   `IsochroneService.buildGraph()` が毎リクエスト全エッジをDBから読み込む。グラフは静的なので、メモリキャッシュ（例: NestJS の `CacheModule`）で大幅に改善できる。
 
-- [ ] **最寄り駅検索のクエリ最適化**
+- [x] **最寄り駅検索のクエリ最適化**
   `StationsService.nearest()` が全駅を最大1000件メモリに読み込んでループで距離計算している。PostGIS の空間クエリ（`ORDER BY ST_Distance`）か、少なくともメモリ上での効率的な計算に置き換える。
 
 ---
