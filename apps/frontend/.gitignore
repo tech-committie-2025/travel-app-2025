@@ -13,6 +13,10 @@ dist-ssr
 *.local
 .vite
 
+# tsc 直接実行時の生成ファイル（Vite プロジェクトでは不要）
+tsconfig.tsbuildinfo
+src/**/*.js
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
