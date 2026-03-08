@@ -32,6 +32,7 @@ import { points as turfPoints } from '@turf/helpers'
 import concave from '@turf/concave'
 
 import { useSearchContext } from '../../features/search'
+import type { Result } from '../../features/search/types'
 import { fetchReachableStations, IsochroneMode, IsochronePoint } from '../../features/isochrone/api'
 
 const defaultIcon = new L.Icon({
@@ -93,7 +94,7 @@ export default function MapPanel() {
     selectedPlaceId,
     setSelectedPlaceId,
     loading: searchLoading,
-  } = useSearchContext() as any
+  } = useSearchContext()
 
   // 地図中心：出発駅に追従
   const [center, setCenter] = useState<LatLngTuple>([35.681236, 139.767125])
@@ -154,6 +155,7 @@ export default function MapPanel() {
 
       if (!showIsochrone) return
       if (!query) return
+      if (!originStation) return
 
       setIsoLoading(true)
       try {
@@ -389,8 +391,8 @@ export default function MapPanel() {
                 >
                   {Array.isArray(results) &&
                     results
-                      .filter((r: any) => hoveredPlaceId !== r.id && selectedPlaceId !== r.id)
-                      .map((r: any) => {
+                      .filter((r: Result) => hoveredPlaceId !== r.id && selectedPlaceId !== r.id)
+                      .map((r: Result) => {
                         const customIcon = new L.DivIcon({
                           html: `<div style="
                             position: relative;
@@ -454,8 +456,8 @@ export default function MapPanel() {
               ) : (
                 Array.isArray(results) &&
                   results
-                    .filter((r: any) => hoveredPlaceId !== r.id && selectedPlaceId !== r.id)
-                    .map((r: any) => {
+                    .filter((r: Result) => hoveredPlaceId !== r.id && selectedPlaceId !== r.id)
+                    .map((r: Result) => {
                       const customIcon = new L.DivIcon({
                         html: `<div style="
                           position: relative;
@@ -520,8 +522,8 @@ export default function MapPanel() {
               {/* hover/selectedマーカーは常に個別表示（クラスタリング対象外） */}
               {Array.isArray(results) &&
                 results
-                  .filter((r: any) => hoveredPlaceId === r.id || selectedPlaceId === r.id)
-                  .map((r: any) => {
+                  .filter((r: Result) => hoveredPlaceId === r.id || selectedPlaceId === r.id)
+                  .map((r: Result) => {
                     const isHovered = hoveredPlaceId === r.id
                     const isSelected = selectedPlaceId === r.id
 
