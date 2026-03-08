@@ -147,6 +147,7 @@ graph TD
     main["main.tsx"]
     EB["ErrorBoundary"]
     SP["SearchProvider\n(SearchContext)\n─────────────\noriginStation\nminutes / yen\ncatSel / sortKey\nresults / loading\nhoveredPlaceId\nselectedPlaceId\nsearch()"]
+    FP["FavoritesProvider\n(FavoritesContext)\n─────────────\nfavorites: Result[]\ntoggle()\nisFavorite()\nclear()\n※ localStorage 永続化"]
     TP["ThemeProvider"]
     App["App"]
 
@@ -154,20 +155,25 @@ graph TD
     MapPanel["MapPanel\n─────────────\nLeafletマップ\n到達圏ポリゴン\n場所マーカー(cluster)"]
     SearchPanel["SearchPanel\n(desktop)"]
     SearchDrawer["SearchDrawer\n(mobile FAB)"]
+    Tabs["Tabs\n検索結果 / お気に入り"]
     Results["Results\n─────────────\nページネーション\nソート"]
+    FavoritesPanel["FavoritesPanel\n─────────────\nお気に入り一覧\n全削除ボタン"]
     StationInput["StationInput\n─────────────\nオートコンプリート\n現在地取得"]
-    ResultCard["ResultCard × n"]
+    ResultCard["ResultCard × n\n─────────────\n★ お気に入りボタン"]
 
-    main --> EB --> SP --> TP --> App
+    main --> EB --> SP --> FP --> TP --> App
     App --> Header
     App --> MapPanel
     App --> SearchPanel
     App --> SearchDrawer
-    App --> Results
+    App --> Tabs
+    Tabs --> Results
+    Tabs --> FavoritesPanel
 
     SearchPanel --> StationInput
     SearchDrawer --> StationInput
     Results --> ResultCard
+    FavoritesPanel --> ResultCard
 ```
 
 ---
