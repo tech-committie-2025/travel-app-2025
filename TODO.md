@@ -123,7 +123,7 @@
 
 ## 📋 技術的負債
 
-- [ ] **`apps/backend/dist/` の git 追跡を解除**
+- [x] **`apps/backend/dist/` の git 追跡を解除**
   `git rm -r --cached apps/backend/dist/` を実行し、ビルド成果物がリポジトリに残らないようにする。
 
 - [ ] **Node.js バージョンのアップデート**
