@@ -1,10 +1,10 @@
 # SESSION_LOG.md
 
-実行日時: 2026-03-08
+実行日時: 2026-03-08（初回）/ 2026-03-08（UX改善）
 
 ## セッション概要
 
-Travel Spark リポジトリへの Claude Code 初回導入と、アプリケーションの起動までを実施。
+Travel Spark リポジトリへの Claude Code 初回導入と、アプリケーションの起動までを実施。その後、高優先度バグ修正・パフォーマンス改善・中優先度UX改善を順次実施。
 
 ---
 
@@ -251,6 +251,110 @@ curl -s -o /dev/null -w "HTTP %{http_code} / 時間: %{time_total}s\n" \
 ```
 
 **動作確認結果**: 正常に最寄り駅を返却。スキーマ変更不要で対応完了。
+
+---
+
+---
+
+### 9. 中優先度 UX改善（3件）
+
+実施日: 2026-03-08
+
+#### タスク1: マップ高さのレスポンシブ化
+
+**対象ファイル**: `apps/frontend/src/components/map/MapPanel.tsx`
+
+**問題**: 地図コンテナの高さが `420px` に固定されており、ウィンドウサイズに関わらず変化しなかった。
+
+**修正内容**: CSS `clamp()` 関数を使いビューポート高さ連動に変更。
+
+```tsx
+// Before
+<div style={{ height: 420, width: '100%', position: 'relative' }}>
+
+// After
+<div style={{ height: 'clamp(300px, 45vh, 600px)', width: '100%', position: 'relative' }}>
+```
+
+| ビューポート高さ | 地図の高さ |
+|---|---|
+| 667px 未満 | 固定 300px |
+| 667px 〜 1333px | ビューポートの45% |
+| 1333px 超 | 固定 600px |
+
+**動作確認**: ブラウザコンソールで `getComputedStyle(document.querySelector('.leaflet-container').parentElement).height` を実行し、ウィンドウリサイズで値が変わることを確認済み。
+
+---
+
+#### タスク2: 地図トグルにツールチップを追加
+
+**対象ファイル**: `apps/frontend/src/components/map/MapPanel.tsx`
+
+**問題**: 「実到達範囲」「到達駅点」「目安の円」「クラスタ」の各スイッチに説明がなく、初見では意味が分かりにくかった。
+
+**修正内容**: MUI `Tooltip` を各 `FormControlLabel` に追加。
+
+```tsx
+import Tooltip from '@mui/material/Tooltip'
+
+<Tooltip title="Dijkstra法で算出した実際の到達範囲をポリゴンで表示します" placement="top" arrow>
+  <FormControlLabel ... label="実到達範囲" />
+</Tooltip>
+<Tooltip title="到達可能な各駅の位置を点で表示します（点が少ないとポリゴンが不安定になります）" placement="top" arrow>
+  <FormControlLabel ... label="到達駅点" />
+</Tooltip>
+<Tooltip title="時間・金額を直線距離に換算した目安円を表示します（実際の交通とは異なります）" placement="top" arrow>
+  <FormControlLabel ... label="目安の円" />
+</Tooltip>
+<Tooltip title="近接するスポットをグループ化してマップを見やすくします" placement="top" arrow>
+  <FormControlLabel ... label="クラスタ" />
+</Tooltip>
+```
+
+**動作確認**: 各スイッチにマウスホバーでツールチップ表示を確認済み。
+
+---
+
+#### タスク3: 検索結果のページネーション追加
+
+**対象ファイル**: `apps/frontend/src/components/Results.tsx`
+
+**問題**: 最大100件の検索結果が一度にレンダリングされており、件数が多い場合に操作が重くなっていた。
+
+**修正内容**: MUI `Pagination` コンポーネントを追加。12件/ページで表示し、ページ切り替え時にページ先頭にスクロール。検索結果変更時に自動で1ページ目に戻る。
+
+```tsx
+const PAGE_SIZE = 12
+
+const [page, setPage] = useState(1)
+useEffect(() => { setPage(1) }, [results])  // 結果変更でリセット
+
+const pageCount = Math.ceil(sortedResults.length / PAGE_SIZE)
+const pagedResults = sortedResults.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
+
+// JSX
+{pageCount > 1 && (
+  <Pagination
+    count={pageCount}
+    page={page}
+    onChange={(_, value) => { setPage(value); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+    color="primary"
+    showFirstButton
+    showLastButton
+  />
+)}
+```
+
+**動作確認**: 13件以上の結果でページナビが表示されることを確認済み。
+
+---
+
+#### ビルド確認
+
+```bash
+cd apps/frontend && yarn build
+# ✓ built in 6.74s（エラーなし）
+```
 
 ---
 

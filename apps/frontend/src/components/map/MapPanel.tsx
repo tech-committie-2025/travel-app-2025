@@ -4,6 +4,7 @@ import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import FormControlLabel from '@mui/material/FormControlLabel'
 import Switch from '@mui/material/Switch'
+import Tooltip from '@mui/material/Tooltip'
 import CircularProgress from '@mui/material/CircularProgress'
 import Grid2 from '@mui/material/Grid2'
 import Box from '@mui/material/Box'
@@ -224,26 +225,34 @@ export default function MapPanel() {
                 overflow: 'hidden', // ここで押し出しを防ぐ
               }}
             >
-              <FormControlLabel
-                sx={{ m: 0 }}
-                control={<Switch checked={showIsochrone} onChange={(e) => setShowIsochrone(e.target.checked)} />}
-                label="実到達範囲"
-              />
-              <FormControlLabel
-                sx={{ m: 0 }}
-                control={<Switch checked={showReachablePoints} onChange={(e) => setShowReachablePoints(e.target.checked)} />}
-                label="到達駅点"
-              />
-              <FormControlLabel
-                sx={{ m: 0 }}
-                control={<Switch checked={showCircles} onChange={(e) => setShowCircles(e.target.checked)} />}
-                label="目安の円"
-              />
-              <FormControlLabel
-                sx={{ m: 0 }}
-                control={<Switch checked={enableClustering} onChange={(e) => setEnableClustering(e.target.checked)} />}
-                label="クラスタ"
-              />
+              <Tooltip title="Dijkstra法で算出した実際の到達範囲をポリゴンで表示します" placement="top" arrow>
+                <FormControlLabel
+                  sx={{ m: 0 }}
+                  control={<Switch checked={showIsochrone} onChange={(e) => setShowIsochrone(e.target.checked)} />}
+                  label="実到達範囲"
+                />
+              </Tooltip>
+              <Tooltip title="到達可能な各駅の位置を点で表示します（点が少ないとポリゴンが不安定になります）" placement="top" arrow>
+                <FormControlLabel
+                  sx={{ m: 0 }}
+                  control={<Switch checked={showReachablePoints} onChange={(e) => setShowReachablePoints(e.target.checked)} />}
+                  label="到達駅点"
+                />
+              </Tooltip>
+              <Tooltip title="時間・金額を直線距離に換算した目安円を表示します（実際の交通とは異なります）" placement="top" arrow>
+                <FormControlLabel
+                  sx={{ m: 0 }}
+                  control={<Switch checked={showCircles} onChange={(e) => setShowCircles(e.target.checked)} />}
+                  label="目安の円"
+                />
+              </Tooltip>
+              <Tooltip title="近接するスポットをグループ化してマップを見やすくします" placement="top" arrow>
+                <FormControlLabel
+                  sx={{ m: 0 }}
+                  control={<Switch checked={enableClustering} onChange={(e) => setEnableClustering(e.target.checked)} />}
+                  label="クラスタ"
+                />
+              </Tooltip>
             </Box>
           </Box>
 
@@ -257,7 +266,7 @@ export default function MapPanel() {
             到達駅数: {isoPoints.length}（6以上でポリゴンが安定しやすい）
           </Typography>
 
-          <div style={{ height: 420, width: '100%', position: 'relative' }}>
+          <div style={{ height: 'clamp(300px, 45vh, 600px)', width: '100%', position: 'relative' }}>
             {/* 検索中オーバーレイ */}
             {searchLoading && (
               <Box
