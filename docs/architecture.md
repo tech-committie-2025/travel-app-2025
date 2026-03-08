@@ -28,6 +28,26 @@ graph TD
 
 ## 2. バックエンド詳細構成（Controller → Service → Repository → DB）
 
+### 各層の役割
+
+| 層 | 役割 |
+|---|---|
+| **Controller** | HTTPリクエストを受け取り、クエリパラメータをDTOに変換してServiceに渡す。レスポンスの返却のみを担い、ビジネスロジックは持たない。 |
+| **Service** | ビジネスロジックの中心。複数のRepositoryやServiceを組み合わせてユースケースを実現する。 |
+| **Repository** | DBアクセスを抽象化する層。PrismaServiceを通じてPostgreSQLにクエリを発行し、Service層にドメインオブジェクトを返す。 |
+| **PrismaService** | Prisma Clientのラッパー。NestJSのライフサイクルに合わせた接続管理を担う。グローバルモジュールとして全モジュールから利用可能。 |
+
+### モジュール別の責務
+
+#### StationsModule
+駅の検索・取得を担う。`searchByName()` はキーワードによる前方一致検索、`nearest()` はHaversine距離計算によって座標から最寄り駅を返す。
+
+#### IsochroneModule
+出発駅から到達可能な駅セットを求める。起動時に全StationEdgeをメモリにキャッシュしグラフを構築、Dijkstra法で時間または料金コストを基に探索する。SuggestModuleからも利用されるため、`IsochroneService` を export している。
+
+#### SuggestModule
+スポット提案APIの本体。IsochroneServiceで取得した到達可能駅セットを元にPlaceをフィルタリングし、カテゴリ・ソート・ページングを適用して返す。originStationを指定しない場合は `Place.estMinutes` / `priceYen` をフォールバックとして使用する。
+
 ```mermaid
 graph LR
     subgraph Client
