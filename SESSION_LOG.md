@@ -93,6 +93,70 @@ git commit -m "docs: CLAUDE.mdとSETUP_LOG.mdを追加"
 
 ---
 
+---
+
+### 5. TODO.md の作成・技術的負債の解消
+
+#### TODO.md 作成
+コードベースを全体調査し、改善・追加機能・リファクタリングの残タスクを優先度別に整理した `TODO.md` を作成。
+- 🔴 高優先度 4件（バグ・パフォーマンス）
+- 🟡 中優先度 16件（品質・UX・セキュリティ）
+- 🟢 低優先度 10件（テスト・機能追加）
+- 📋 技術的負債 3件
+
+#### 技術的負債: `apps/backend/dist/` の git 追跡解除
+```bash
+git rm -r --cached apps/backend/dist/
+```
+- 16ファイルの追跡を解除（ローカルファイルは残存）
+- 以降は `.gitignore` の `/dist` 設定が有効になり `git status` に出なくなった
+- `REDUCTION_TECDEBT_LOG.md` に作業記録を残した
+
+#### コミット一覧（この時点まで）
+| ハッシュ | 内容 |
+|---|---|
+| `0de5f8f` | CLAUDE.md・SETUP_LOG.md 追加 |
+| `1632765` | SESSION_LOG.md・TODO.md 追加、SETUP_LOG.md 追記 |
+| `f2a2e6d` | dist/ の git 追跡解除 + REDUCTION_TECDEBT_LOG.md |
+| `eb35a8a` | TODO.md 実施済みタスクにチェック追加 |
+
+リモートへの push: `git push -u origin claude-code-install`
+
+---
+
+### 6. 高優先度バグ修正
+
+#### タスク1: カテゴリ型の不一致を修正
+
+**対象ファイル**: `apps/backend/src/modules/suggest/suggest.controller.ts`
+
+**問題**: 15行目のカテゴリ型が古い値（`LANDMARK/MALL/PARK/MUSEUM`）のままで、実際のDBデータ（`SIGHTSEEING/NATURE/SHOPPING/ENTERTAINMENT/LEISURE`）と不一致だった。カテゴリフィルタが正しく機能しない状態。
+
+**修正内容**:
+```typescript
+// Before
+.filter(Boolean) as Array<'LANDMARK'|'MALL'|'PARK'|'MUSEUM'>
+
+// After
+.filter(Boolean) as Array<'SIGHTSEEING'|'NATURE'|'SHOPPING'|'ENTERTAINMENT'|'LEISURE'>
+```
+
+#### タスク2: 未使用ファイルの削除
+
+**対象ファイル**: `apps/frontend/src/features/search/useSearch.ts`
+
+**問題**: `SearchContext` と機能が重複しており、どこからもインポートされていない未使用ファイル。古いカテゴリ定義（`LANDMARK/MALL/PARK/MUSEUM`）も残っており保守の混乱原因となっていた。
+
+**対応**: `git rm` で削除（56行のコードを除去）
+
+**コミット**: `c3cbbe2` - fix: カテゴリ型の不一致を修正・未使用のuseSearch.tsを削除
+
+#### スクリーンショット
+- Before: `docs/screenshots/before_category_fix.png`
+- After: `docs/screenshots/after_category_fix.png`
+
+---
+
 ## 判明した既知の問題・注意事項
 
 | 項目 | 内容 |
