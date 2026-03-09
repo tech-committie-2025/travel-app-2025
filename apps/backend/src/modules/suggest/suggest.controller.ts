@@ -12,7 +12,7 @@ export class SuggestController {
     const cats = (q.categories ?? '')
       .split(',')
       .map(s => s.trim())
-      .filter(Boolean) as Array<'LANDMARK'|'MALL'|'PARK'|'MUSEUM'>
+      .filter(Boolean) as Array<'SIGHTSEEING'|'NATURE'|'SHOPPING'|'ENTERTAINMENT'|'LEISURE'>
 
     return this.service.search({
       originStationId: q.originStationId,

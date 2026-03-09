@@ -14,9 +14,12 @@ export class StationRepository {
     })
   }
 
-  findAllForNearest(take = 1000) {
+  findNearby(lat: number, lng: number, delta = 0.5) {
     return this.prisma.station.findMany({
-      take,
+      where: {
+        lat: { gte: lat - delta, lte: lat + delta },
+        lng: { gte: lng - delta, lte: lng + delta },
+      },
       select: { id: true, name: true, city: true, lat: true, lng: true },
     })
   }

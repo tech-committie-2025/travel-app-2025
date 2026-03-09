@@ -3,3 +3,12 @@ node_modules
 
 /generated/prisma
 /dist
+
+# tsc生成ファイル
+scripts/**/*.js
+scripts/**/*.js.map
+scripts/**/*.d.ts
+prisma/**/*.js
+prisma/**/*.js.map
+prisma/**/*.d.ts
+*.tsbuildinfo

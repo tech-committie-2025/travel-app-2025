@@ -1,13 +1,18 @@
-import { Card, CardContent, CardActions, Typography, Chip, Divider, Stack, Button } from '@mui/material'
+import { Card, CardContent, CardActions, Typography, Chip, Divider, Stack, Button, IconButton, Tooltip } from '@mui/material'
 import PlaceIcon from '@mui/icons-material/Place'
 import AccessTimeIcon from '@mui/icons-material/AccessTime'
 import PaymentsIcon from '@mui/icons-material/Payments'
+import StarIcon from '@mui/icons-material/Star'
+import StarBorderIcon from '@mui/icons-material/StarBorder'
 import { Result, CAT_LABEL } from '../features/search/types'
 import { formatPrice } from '../lib/format'
 import { useSearchContext } from '../features/search'
+import { useFavorites } from '../features/favorites/FavoritesContext'
 
 export default function ResultCard({ r }: { r: Result }) {
   const { hoveredPlaceId, setHoveredPlaceId, selectedPlaceId, setSelectedPlaceId } = useSearchContext()
+  const { toggle, isFavorite } = useFavorites()
+  const favorited = isFavorite(r.id)
 
   const isHovered = hoveredPlaceId === r.id
   const isSelected = selectedPlaceId === r.id
@@ -62,16 +67,25 @@ export default function ResultCard({ r }: { r: Result }) {
           <Chip icon={<PaymentsIcon />} label={formatPrice(r.priceYen)} size="small" />
         </Stack>
       </CardContent>
-      <CardActions sx={{ p: 2, pt: 0 }}>
-        <Button 
-          href={mapsUrl(r)} 
-          target="_blank" 
-          rel="noopener noreferrer" 
+      <CardActions sx={{ p: 2, pt: 0, display: 'flex', justifyContent: 'space-between' }}>
+        <Button
+          href={mapsUrl(r)}
+          target="_blank"
+          rel="noopener noreferrer"
           variant="text"
           onClick={(e) => e.stopPropagation()}
         >
           Googleマップで開く
         </Button>
+        <Tooltip title={favorited ? 'お気に入りから削除' : 'お気に入りに追加'}>
+          <IconButton
+            onClick={(e) => { e.stopPropagation(); toggle(r) }}
+            color={favorited ? 'warning' : 'default'}
+            size="small"
+          >
+            {favorited ? <StarIcon /> : <StarBorderIcon />}
+          </IconButton>
+        </Tooltip>
       </CardActions>
     </Card>
   )

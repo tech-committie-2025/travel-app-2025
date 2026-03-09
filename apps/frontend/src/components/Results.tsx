@@ -1,9 +1,11 @@
 // apps/frontend/src/components/Results.tsx
-import { useMemo } from 'react'
-import { Box, Paper, Grid2, Typography, Skeleton, Card, CardContent, Stack } from '@mui/material'
+import { useMemo, useState, useEffect } from 'react'
+import { Box, Paper, Grid2, Typography, Skeleton, Card, CardContent, Stack, Pagination } from '@mui/material'
 import { useSearchContext } from '../features/search' // ★barrel統一
 import ResultCard from './ResultCard'
 import { haversineKm } from '../lib/geo'
+
+const PAGE_SIZE = 12
 
 function ResultCardSkeleton() {
   return (
@@ -28,6 +30,10 @@ function ResultCardSkeleton() {
 
 export default function Results() {
   const { results, selectedPlaceId, loading } = useSearchContext()
+  const [page, setPage] = useState(1)
+
+  // 検索結果が変わったらページをリセット
+  useEffect(() => { setPage(1) }, [results])
 
   // 選択された候補地がある場合、それを先頭に、残りは近い順に並び替え
   const sortedResults = useMemo(() => {
@@ -48,6 +54,9 @@ export default function Results() {
 
     return [selected, ...sorted]
   }, [results, selectedPlaceId])
+
+  const pageCount = Math.ceil(sortedResults.length / PAGE_SIZE)
+  const pagedResults = sortedResults.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE)
 
   return (
     <Box sx={{ mt: 2 }}>
@@ -80,12 +89,25 @@ export default function Results() {
           </Typography>
 
           <Grid2 container spacing={2}>
-            {sortedResults.map((r) => (
+            {pagedResults.map((r) => (
               <Grid2 size={{ xs: 12, sm: 6, md: 4 }} key={r.id}>
                 <ResultCard r={r} />
               </Grid2>
             ))}
           </Grid2>
+
+          {pageCount > 1 && (
+            <Box sx={{ mt: 3, display: 'flex', justifyContent: 'center' }}>
+              <Pagination
+                count={pageCount}
+                page={page}
+                onChange={(_, value) => { setPage(value); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+                color="primary"
+                showFirstButton
+                showLastButton
+              />
+            </Box>
+          )}
         </>
       )}
     </Box>

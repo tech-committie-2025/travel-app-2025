@@ -1,14 +1,18 @@
 // apps/frontend/src/App.tsx
 import { useState } from 'react'
-import { AppBar, Toolbar, Typography, Container, Box, Fab } from '@mui/material'
+import { AppBar, Toolbar, Typography, Container, Box, Fab, Tabs, Tab, Badge } from '@mui/material'
 import TuneIcon from '@mui/icons-material/Tune'
 import SearchDrawer from './components/SearchDrawer'
 import MapPanel from './components/map/MapPanel'
 import SearchPanel from './components/SearchPanel'
-import Results from './components/Results' // ★追加
+import Results from './components/Results'
+import FavoritesPanel from './components/FavoritesPanel'
+import { useFavorites } from './features/favorites/FavoritesContext'
 
 export default function App() {
   const [searchOpen, setSearchOpen] = useState(false)
+  const [tab, setTab] = useState(0)
+  const { favorites } = useFavorites()
 
   return (
     <Box sx={{ width: '100%', overflowX: 'hidden' }}>
@@ -34,7 +38,15 @@ export default function App() {
 
         {/* ★PCだけ：地図の下に候補地一覧（カード） */}
         <Box sx={{ display: { xs: 'none', md: 'block' } }}>
-          <Results />
+          <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ borderBottom: 1, borderColor: 'divider', mt: 2 }}>
+            <Tab label="検索結果" />
+            <Tab label={
+              <Badge badgeContent={favorites.length} color="warning" max={99}>
+                お気に入り
+              </Badge>
+            } />
+          </Tabs>
+          {tab === 0 ? <Results /> : <FavoritesPanel />}
         </Box>
 
         {/* スマホだけFABで検索を開く */}

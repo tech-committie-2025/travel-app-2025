@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useMemo, useState } from 'react'
 import axios from 'axios'
 import type { Station } from '../station/types'
+import type { Result } from './types'
 
 export type Category = 
   | 'SIGHTSEEING'
@@ -42,8 +43,8 @@ export type SearchContextValue = {
   YEN_PRESETS: readonly number[]
 
   // 結果
-  results: any[]
-  setResults: React.Dispatch<React.SetStateAction<any[]>>
+  results: Result[]
+  setResults: React.Dispatch<React.SetStateAction<Result[]>>
 
   // マップ↔カード連動
   hoveredPlaceId: string | null
@@ -77,7 +78,7 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
   const [sortOrder, setSortOrder] = useState<SortOrder>('asc')
 
   const [loading, setLoading] = useState(false)
-  const [results, setResults] = useState<any[]>([])
+  const [results, setResults] = useState<Result[]>([])
 
   // マップ↔カード連動
   const [hoveredPlaceId, setHoveredPlaceId] = useState<string | null>(null)
@@ -86,7 +87,7 @@ export function SearchProvider({ children }: { children: React.ReactNode }) {
   const search = async () => {
     setLoading(true)
     try {
-      const params: any = {}
+      const params: Record<string, string | number> = {}
 
       // 出発駅
       if (originStation?.id) params.originStationId = originStation.id

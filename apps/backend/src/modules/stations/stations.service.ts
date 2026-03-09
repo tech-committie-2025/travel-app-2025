@@ -11,7 +11,7 @@ export class StationsService {
   }
 
   async nearest(lat: number, lng: number) {
-    const list = await this.stations.findAllForNearest(1000)
+    const list = await this.stations.findNearby(lat, lng)
     let best: any = null
     for (const s of list) {
       const d = haversineKm(lat, lng, s.lat, s.lng)
